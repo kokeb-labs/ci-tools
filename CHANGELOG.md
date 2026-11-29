@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.27.2] - 2026-11-28
+
 ### Fixed
 
 - **`ru-floor-compilers`**: the test step ran `ctest --test-dir`, which the CMake 3.18 of the GCC 10 and Clang 13 floor
