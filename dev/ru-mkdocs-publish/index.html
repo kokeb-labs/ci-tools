@@ -1921,7 +1921,7 @@ a versioned site with <a href="https://github.com/jimporter/mike">mike</a>, with
 says what its pages contain.</p>
 <h2 id="where-the-theme-comes-from">Where the theme comes from<a class="headerlink" href="#where-the-theme-comes-from" title="Permanent link">&para;</a></h2>
 <p>The theme, the plugin, figkit and the pinned toolchain are the <code>kokeb-mkdocs-theme</code> package in
-<a href="https://github.com/kokeb-labs/ci-tools/blob/dd899c35c7df71fb9531f34008f373bd9c33714c/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a>. Every job installs it with pip from
+<a href="https://github.com/kokeb-labs/ci-tools/blob/91a3cc3f29fc6bdaa9fb38a32459d631fc51e991/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a>. Every job installs it with pip from
 <strong>the commit this workflow runs from</strong> (the <code>job</code> context's <code>workflow_repository</code> and <code>workflow_sha</code>), so a caller
 pinned to <code>@v1</code> builds with the theme released in <code>v1</code>, and a branch under review builds with that branch's theme.
 <code>theme_ref</code> overrides the ref. A repository's own <code>requirements-docs.txt</code>, if it has one, is installed afterwards
@@ -1963,6 +1963,8 @@ for extra plugins.</p>
 </tr>
 </tbody>
 </table>
+<p>Any other push (a feature or <code>release/*</code> branch) builds and checks, and the <code>Publish</code> job is skipped: a
+<code>Publish (skipped)</code> job says why in its summary, and the check is green, not red.</p>
 <p>With <code>versioning: false</code> (the organisation portal) there are no versions: see
 <a href="#unversioned-sites">Unversioned sites</a>.</p>
 <p>The site root redirects to <code>latest</code>. Aliases are symlinks, so the API reference added to a version folder is

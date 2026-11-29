@@ -1357,7 +1357,9 @@ passes it. A driver declares the oldest compilers it supports in <code>language.
 workflow builds and tests the project with exactly those, so the promise is checked rather than assumed.</p>
 <p>Each compiler runs in its own job and both always run. A job first checks that the image holds the compiler the
 <code>driver.yml</code> promises (an image of another major version fails with a message that names both), then configures,
-builds and runs <code>ctest</code>.</p>
+builds and runs <code>ctest</code> from the build directory (<code>cd build-floor &amp;&amp; ctest</code>, because the
+images ship CMake 3.18, which has no <code>--test-dir</code>). A project that registers no test fails the job
+(<code>--no-tests=error</code>): a floor that builds but runs nothing proves nothing.</p>
 <h2 id="caller">Caller<a class="headerlink" href="#caller" title="Permanent link">&para;</a></h2>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">jobs</span><span class="p">:</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">floor</span><span class="p">:</span>
