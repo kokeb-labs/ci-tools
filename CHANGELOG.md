@@ -15,6 +15,31 @@ that heading.
 
 ## [Unreleased]
 
+## [1.29.0] - 2026-12-02
+
+### Added
+
+- **Theme: `extra.kokeb.repo_facts`**, off by default; see Changed.
+
+### Changed
+
+- **Docs theme, no console errors**: Material's repository link no longer fetches the latest release, stars and forks
+  from `api.github.com` (a repository with only a pre-release answered `releases/latest` with 404 on every page); set
+  `extra.kokeb.repo_facts: true` to get them back. The older-version banner script resolves its scope against the page
+  address (Material's `new URL(".")` threw `Invalid URL` on every page of a versioned site). The built-in `search`
+  plugin no longer adds `search/main.js`, which threw `base_url is not defined`.
+- **Self-test of the docs platform** (`ci-docs-publish.yml`) passes `cache: false`, so it also exercises the cache-free
+  mode the scheduled vulnerability scan uses.
+
+### Fixed
+
+- **Docs theme accessibility**: a table wider than the column scrolls in a wrapper that is now a focusable region
+  (`tabindex="0"`, `role="region"`, `aria-label` from the heading above the table), the fix for axe
+  `scrollable-region-focusable`; it shows a focus ring for keyboard focus.
+- **Docs theme layout**: the Latin Inter face is preloaded, which should shorten the window of the text reflowing
+  when the font arrives, and the version chip is smaller on a phone so the site name is not cut to its first
+  letter.
+
 ## [1.28.0] - 2026-12-02
 
 ### Added
