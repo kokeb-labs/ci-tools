@@ -758,13 +758,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-one-scheduled-workflow" class="md-nav__link">
+  <a href="#the-scheduled-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The one scheduled workflow
+        The scheduled workflows
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="The scheduled workflows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-weekly-floor-compiler-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The weekly floor-compiler check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-weekly-vulnerability-scan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The weekly vulnerability scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1275,13 +1303,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-one-scheduled-workflow" class="md-nav__link">
+  <a href="#the-scheduled-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The one scheduled workflow
+        The scheduled workflows
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="The scheduled workflows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-weekly-floor-compiler-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The weekly floor-compiler check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-weekly-vulnerability-scan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The weekly vulnerability scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1375,12 +1431,16 @@
 </table>
 <p><code>release.yml</code> is the one exception: it starts from <code>workflow_run</code> when the self-CI finishes on <code>main</code>, and checks out
 only the commit that self-CI tested.</p>
-<p>One narrow exception, below: the weekly floor-compiler caller. Otherwise not allowed: <code>workflow_dispatch</code>, <code>schedule</code>, <code>pull_request_target</code>, <code>issue_comment</code>, <code>workflow_run</code> (outside
+<p>Two narrow exceptions, below: the weekly floor-compiler caller and the weekly vulnerability-scan caller. Otherwise not
+allowed: <code>workflow_dispatch</code>, <code>schedule</code>, <code>pull_request_target</code>, <code>issue_comment</code>, <code>workflow_run</code> (outside
 <code>release.yml</code>) and the other events that run in the default branch's context. To run a workflow again, use
 <strong>Re-run jobs</strong> on its run; to run it on a branch, push the branch or open a draft pull request.</p>
 <p>The self-CI enforces the rule: <code>.github/scripts/check_triggers.py</code> fails on any other trigger in
 <code>.github/workflows/</code> or in a template's workflows.</p>
-<h2 id="the-one-scheduled-workflow">The one scheduled workflow<a class="headerlink" href="#the-one-scheduled-workflow" title="Permanent link">&para;</a></h2>
+<h2 id="the-scheduled-workflows">The scheduled workflows<a class="headerlink" href="#the-scheduled-workflows" title="Permanent link">&para;</a></h2>
+<p>There are two, each a caller with a fixed file name. Everything else that uses <code>schedule</code> or <code>workflow_dispatch</code>
+fails, and a new scheduled workflow needs a new exception here, with its reasoning.</p>
+<h3 id="the-weekly-floor-compiler-check">The weekly floor-compiler check<a class="headerlink" href="#the-weekly-floor-compiler-check" title="Permanent link">&para;</a></h3>
 <p>A driver checks every week that it still builds with the oldest compilers it promises (GCC 10 and Clang 13). The
 caller is <code>weekly-floor-compilers.yml</code> and may use <code>schedule</code> and <code>workflow_dispatch</code>; no other file may. It is safe
 because a scheduled run of it cannot write anything a later run restores, and cannot run code a pull request chose:</p>
@@ -1392,7 +1452,33 @@ because a scheduled run of it cannot write anything a later run restores, and ca
 </ul>
 <p><code>check_triggers.py</code> enforces all of this: the file name is the only place <code>schedule</code> or <code>workflow_dispatch</code> is
 accepted, a file of that name that does more than the call fails, and the reusable fails on a cache step, a <code>ref</code>,
-a secret or an action not pinned by SHA. A new scheduled workflow needs a new exception here, with its reasoning.</p>
+a secret or an action not pinned by SHA.</p>
+<h3 id="the-weekly-vulnerability-scan">The weekly vulnerability scan<a class="headerlink" href="#the-weekly-vulnerability-scan" title="Permanent link">&para;</a></h3>
+<p>A library that publishes a vulnerability snapshot with its documentation (kb-core) checks every week that the data is
+fresh. The caller is <code>weekly-vulnerabilities.yml</code> and may use <code>schedule</code> and <code>workflow_dispatch</code>; no other file may.
+Unlike the floor check, the run needs a write token: the scan opens one issue (<code>issues: write</code>) and the rebuilt site
+is pushed to the deployment branch (<code>contents: write</code>). It is safe for the same reason as the floor check, that the
+run cannot leave anything a later run restores, and cannot run code a pull request chose:</p>
+<ul>
+<li>it is only a call of <code>ci-vulnerabilities.yml</code>, either the local file (<code>./.github/workflows/ci-vulnerabilities.yml</code>,
+  the default branch's own copy) or a copy pinned by a 40-hex commit SHA, never a tag or branch: no steps of its own,
+  no secrets, no <code>ref:</code> input;</li>
+<li>top-level <code>permissions: {}</code>, and for the called job exactly <code>contents: write</code> and <code>issues: write</code>;</li>
+<li>the reusable has no <code>actions/cache</code> or other restore or save step and no <code>cache:</code> input other than <code>false</code> (a
+  call of <code>ru-mkdocs-publish</code> passes <code>cache: false</code>, see <a href="../ru-mkdocs-publish/#runs-that-use-no-cache">its guide</a>),
+  so the run leaves nothing in the cache; a call of <code>ci-docs.yml</code> that passes <code>refresh_vulnerabilities: true</code> must
+  pass <code>cache: false</code> too;</li>
+<li>the reusable checks out the default branch only, with no <code>ref:</code> input, and every action in it is pinned by a commit
+  SHA;</li>
+<li>every job of the reusable that has <code>contents: write</code> (the publish) is guarded by
+  <code>github.ref == format('refs/heads/{0}', github.event.repository.default_branch)</code>, so a scheduled or dispatched run
+  on any other branch cannot publish. A manual dispatch of the caller from another branch therefore only scans.</li>
+</ul>
+<p><code>check_triggers.py</code> enforces all of this: the file name is the only place <code>schedule</code> or <code>workflow_dispatch</code> is
+accepted for the scan, a file of that name that does more than the call, asks for other permissions or calls anything
+else fails, and <code>ci-vulnerabilities.yml</code> fails on a cache step, a <code>cache:</code> input, a <code>ref</code>, a secret, an unpinned action
+or an unguarded write job. A copy of the caller in the other direction does not widen anything: the floor caller still
+accepts only <code>contents: read</code>.</p>
 <h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
 <p>A run started by one of those events executes in the context of the default branch. It can write the Actions cache
 entries that every later run on <code>main</code>, and every release built from <code>main</code>, restores. If such a run executes code
