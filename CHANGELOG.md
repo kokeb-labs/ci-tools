@@ -27,6 +27,9 @@ that heading.
   an action not pinned by SHA, a job with `contents: write` that has no default-branch guard, or a call of `ci-docs.yml`
   that refreshes the vulnerability data without `cache: false`. The floor-compiler exception is unchanged and keeps
   `contents: read`; any other scheduled workflow still fails.
+- **`ru-mkdocs-publish` input `cache`** (boolean, default `true`). `false` turns off every cache of the workflow (pip,
+  the lychee binary, the Lighthouse and screenshot tools), for a scheduled run that must not write the Actions cache;
+  the weekly vulnerability scan policy requires it where the scan republishes the site.
 
 ## [1.27.2] - 2026-11-28
 
