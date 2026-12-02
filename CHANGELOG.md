@@ -15,6 +15,19 @@ that heading.
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-02
+
+### Added
+
+- **Trigger policy: the weekly vulnerability scan** (`docs/triggers.md`, `check_triggers.py`). A file named exactly
+  `weekly-vulnerabilities.yml` may use `schedule` and `workflow_dispatch`, and only while it is nothing but a call of
+  `ci-vulnerabilities.yml` (the local file, or one pinned by a 40-hex SHA): top-level `permissions: {}`, the called job
+  exactly `contents: write` and `issues: write`, no steps, no secrets, no `ref:` input. The reusable
+  `ci-vulnerabilities.yml`, when present, fails the check on a cache step or `cache:` input, a checkout `ref`, a secret,
+  an action not pinned by SHA, a job with `contents: write` that has no default-branch guard, or a call of `ci-docs.yml`
+  that refreshes the vulnerability data without `cache: false`. The floor-compiler exception is unchanged and keeps
+  `contents: read`; any other scheduled workflow still fails.
+
 ## [1.27.2] - 2026-11-28
 
 ### Fixed
