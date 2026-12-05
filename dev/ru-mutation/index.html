@@ -1068,6 +1068,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#changed-code-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed code only
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inputs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1801,6 +1812,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#changed-code-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed code only
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inputs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1980,6 +2002,20 @@ every mutant that was not killed. The artifact holds <code>mutation-report.md</c
 its verdict) and <code>mutation-report.json</code> in the schema of
 <a href="https://github.com/stryker-mutator/mutation-testing-elements">mutation-testing-elements</a>, whose HTML viewer opens it.
 The outputs give the counts.</p>
+<h2 id="changed-code-only">Changed code only<a class="headerlink" href="#changed-code-only" title="Permanent link">&para;</a></h2>
+<p>A pull request rarely needs every mutant. With <code>changed_only: true</code> and <code>base_ref</code> (a pull request's base sha), the
+plan job keeps the mutants whose file and line are in the lines <code>git diff base_ref...HEAD</code> adds or modifies, and the
+kill rate is scored on that subset. <code>changed_scope: files</code> keeps every mutant of a touched file instead. A catalogue
+mutant counts as touched when the line its old text sits on, or its own entry in the catalogue file, is in the diff.
+Equivalents are checked against all mutants first, so a stale id still fails. The shard count is cut to one per 40
+mutants (at most <code>shards</code>); when no mutant is in the diff no shard runs and the report passes with a note. The
+checkout takes the full history, because the diff needs the merge base; a diff that cannot be made fails the job.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">      </span><span class="nt">changed_only</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.event_name == 'pull_request' &amp;&amp; !contains(github.event.pull_request.labels.*.name, 'full-ci') }}</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">      </span><span class="nt">base_ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.event.pull_request.base.sha }}</span>
+</span></code></pre></div>
+<p>Run the full set where the evidence is needed (release tags, the default branch, a merge queue). The default is off:
+every mutant runs.</p>
 <h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">&para;</a></h2>
 <!-- generated: inputs-ru-mutation -->
 <table>
@@ -2117,6 +2153,24 @@ The outputs give the counts.</p>
 <td>string</td>
 <td><code>mutation-report</code></td>
 <td>Name of the report artifact (unique per call when a run calls this more than once)</td>
+</tr>
+<tr>
+<td><code>changed_only</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>Run only the mutants in code changed since base_ref (the lines the diff adds or modifies; see changed_scope) and score that subset. Needs base_ref. Off: every mutant runs.</td>
+</tr>
+<tr>
+<td><code>base_ref</code></td>
+<td>string</td>
+<td>empty</td>
+<td>With changed_only: the commit or ref the change is measured from (a pull request's base sha); the diff is base_ref...HEAD</td>
+</tr>
+<tr>
+<td><code>changed_scope</code></td>
+<td>string</td>
+<td><code>lines</code></td>
+<td>With changed_only: lines (a mutant counts when its line is in the diff) or files (every mutant of a touched file)</td>
 </tr>
 </tbody>
 </table>
