@@ -172,7 +172,7 @@ class ChangedOnly(unittest.TestCase):
                 fh.write(self.DIFF)
             _, doc = self.list_ids(d, "--changed-diff", diff, "--changed-scope", "files")
             ids = {m["id"] for m in doc["mutants"]}
-            self.assertTrue({"clamp-low", "clamp-high", "step-limit", "clamp-low-equal"} <= ids)
+            self.assertLessEqual({"clamp-low", "clamp-high", "step-limit", "clamp-low-equal"}, ids)
             self.assertNotIn("max-value", ids)
 
     def test_a_changed_catalogue_entry_is_kept(self):
