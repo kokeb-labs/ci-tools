@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -121,6 +122,124 @@ class Report(unittest.TestCase):
         self.assertIn("kill_rate=100.0", out)
         self.assertEqual(self.report({"a": "killed", "b": "missing"}, "standard")[0], 1)
         self.assertEqual(self.report({"a": "killed", "b": "broken"}, "high")[0], 1)
+
+
+class ChangedOnly(unittest.TestCase):
+    DIFF = (
+        "diff --git a/src/limits.cpp b/src/limits.cpp\n--- a/src/limits.cpp\n+++ b/src/limits.cpp\n"
+        "@@ -9 +9 @@\n-  if (value > high) {\n+  if (value >= high) {\n"
+        "@@ -20,0 +21,2 @@\n+x\n+y\n"
+        "diff --git a/old.cpp b/old.cpp\n--- a/old.cpp\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-a\n-b\n-c\n"
+        "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1,0 +2 @@\n+text\n")
+
+    def list_ids(self, d: str, *extra: str) -> tuple[subprocess.CompletedProcess, dict]:
+        out = os.path.join(d, "m.json")
+        r = cli("list", "--root", FIXTURE, "--catalogue", "tools/mutants/*.txt", "--paths", "src include", "--mode",
+                "both", "--equivalents", os.path.join(FIXTURE, "equivalent-mutants.yml"), *extra, "--out", out)
+        return r, (jload(out) if os.path.exists(out) else {})
+
+    def test_parse_diff(self):
+        ch = mutate.parse_diff(self.DIFF)
+        self.assertEqual(ch["src/limits.cpp"], [(9, 9), (21, 22)])
+        self.assertNotIn("old.cpp", ch)  # deleted file
+        self.assertEqual(ch["README.md"], [(2, 2)])
+        self.assertEqual(mutate.parse_diff("+++ b/a.c\n@@ -3,2 +3,0 @@\n")["a.c"], [])  # a pure deletion adds no line
+
+    def test_lines_scope_keeps_only_touched_mutants(self):
+        with tempfile.TemporaryDirectory() as d:
+            diff = os.path.join(d, "d.diff")
+            with open(diff, "w") as fh:
+                fh.write(self.DIFF)
+            r, full = self.list_ids(d)
+            self.assertEqual(r.returncode, 0, r.stdout)
+            r, doc = self.list_ids(d, "--changed-diff", diff)
+            self.assertEqual(r.returncode, 0, r.stdout)
+            self.assertIn("changed-only (lines)", r.stdout)
+            ids = {m["id"] for m in doc["mutants"]}
+            self.assertIn("clamp-high", ids)  # its old text is on line 9
+            self.assertNotIn("clamp-low", ids)  # line 6
+            self.assertNotIn("max-value", ids)  # another file
+            self.assertTrue(all(m["file"] == "src/limits.cpp" and m["line"] in (9, 21, 22) for m in doc["mutants"]
+                                if m["source"] == "generated"))
+            self.assertLess(len(ids), len(full["mutants"]))
+            co = doc["changed_only"]
+            self.assertEqual((co["scope"], co["total"], co["kept"]), ("lines", len(full["mutants"]), len(ids)))
+
+    def test_files_scope_keeps_every_mutant_of_a_touched_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            diff = os.path.join(d, "d.diff")
+            with open(diff, "w") as fh:
+                fh.write(self.DIFF)
+            _, doc = self.list_ids(d, "--changed-diff", diff, "--changed-scope", "files")
+            ids = {m["id"] for m in doc["mutants"]}
+            self.assertLessEqual({"clamp-low", "clamp-high", "step-limit", "clamp-low-equal"}, ids)
+            self.assertNotIn("max-value", ids)
+
+    def test_a_changed_catalogue_entry_is_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            cat = [f for f in os.listdir(os.path.join(FIXTURE, "tools", "mutants")) if f.endswith(".txt")][0]
+            text_ = text(os.path.join(FIXTURE, "tools", "mutants", cat)).splitlines()
+            at = next(i for i, ln in enumerate(text_, 1) if ln.startswith("max-value |"))
+            diff = os.path.join(d, "d.diff")
+            with open(diff, "w") as fh:
+                fh.write(f"+++ b/tools/mutants/{cat}\n@@ -{at} +{at + 1} @@\n")
+            _, doc = self.list_ids(d, "--changed-diff", diff)
+            self.assertEqual([m["id"] for m in doc["mutants"]], ["max-value"])
+
+    def test_stale_equivalent_still_fails_when_cut(self):
+        with tempfile.TemporaryDirectory() as d:
+            eq = os.path.join(d, "eq.yml")
+            with open(eq, "w") as fh:
+                fh.write("gone-mutant: it was removed\n")
+            diff = os.path.join(d, "d.diff")
+            with open(diff, "w") as fh:
+                fh.write("+++ b/README.md\n@@ -1 +1 @@\n")
+            r = cli("list", "--root", FIXTURE, "--paths", "src", "--equivalents", eq, "--changed-diff", diff, "--out",
+                    os.path.join(d, "m.json"))
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("gone-mutant", r.stdout)
+
+    def test_empty_diff_gives_no_mutant_and_report_passes_with_the_note(self):
+        with tempfile.TemporaryDirectory() as d:
+            diff = os.path.join(d, "d.diff")
+            with open(diff, "w") as fh:
+                fh.write("")
+            r, doc = self.list_ids(d, "--changed-diff", diff)
+            self.assertEqual((r.returncode, doc["mutants"]), (0, []))
+            jdump({"results": []}, os.path.join(d, "r.json"))
+            rep = cli("report", "--root", d, "--mutants", os.path.join(d, "m.json"), "--results",
+                      os.path.join(d, "r.json"), "--report-dir", os.path.join(d, "rep"))
+            self.assertEqual(rep.returncode, 0)
+            self.assertIn("Changed code only (lines)", rep.stdout)
+
+    def git(self, cwd: str, *args: str) -> None:
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                        *args], cwd=cwd, check=True, capture_output=True)
+
+    def test_git_diff_against_a_base(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = os.path.join(d, "repo")
+            shutil.copytree(FIXTURE, repo)
+            self.git(repo, "init", "-q", "-b", "main")
+            self.git(repo, "add", "-A")
+            self.git(repo, "commit", "-q", "-m", "base")
+            self.git(repo, "switch", "-q", "-c", "feature")
+            path = os.path.join(repo, "src", "limits.cpp")
+            with open(path, encoding="utf-8") as fh:
+                src = fh.read()
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(src.replace("count = count + 1;", "count = count + 2;"))
+            self.git(repo, "commit", "-q", "-am", "change")
+            out = os.path.join(d, "m.json")
+            r = cli("list", "--root", repo, "--mode", "generated", "--paths", "src include", "--changed-since", "main",
+                    "--out", out)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            doc = jload(out)
+            self.assertTrue(doc["mutants"])
+            self.assertEqual({(m["file"], m["line"]) for m in doc["mutants"]}, {("src/limits.cpp", 19)})
+            bad = cli("list", "--root", repo, "--changed-since", "no-such-ref", "--out", os.path.join(d, "x.json"))
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("git diff no-such-ref...HEAD failed", bad.stdout + bad.stderr)
 
 
 if __name__ == "__main__":

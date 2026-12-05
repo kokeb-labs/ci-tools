@@ -85,6 +85,25 @@ its verdict) and `mutation-report.json` in the schema of
 [mutation-testing-elements](https://github.com/stryker-mutator/mutation-testing-elements), whose HTML viewer opens it.
 The outputs give the counts.
 
+## Changed code only
+
+A pull request rarely needs every mutant. With `changed_only: true` and `base_ref` (a pull request's base sha), the
+plan job keeps the mutants whose file and line are in the lines `git diff base_ref...HEAD` adds or modifies, and the
+kill rate is scored on that subset. `changed_scope: files` keeps every mutant of a touched file instead. A catalogue
+mutant counts as touched when the line its old text sits on, or its own entry in the catalogue file, is in the diff.
+Equivalents are checked against all mutants first, so a stale id still fails. The shard count is cut to one per 40
+mutants (at most `shards`); when no mutant is in the diff no shard runs and the report passes with a note. The
+checkout takes the full history, because the diff needs the merge base; a diff that cannot be made fails the job.
+
+```yaml
+    with:
+      changed_only: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+      base_ref: ${{ github.event.pull_request.base.sha }}
+```
+
+Run the full set where the evidence is needed (release tags, the default branch, a merge queue). The default is off:
+every mutant runs.
+
 ## Inputs
 
 <!-- generated: inputs-ru-mutation -->
@@ -111,6 +130,9 @@ The outputs give the counts.
 | `enforce` | boolean | `true` | Fail the job by the level's policy; false reports only (the counts are in the outputs) |
 | `timeout_minutes` | string | `120` | Timeout of each shard's job, in minutes |
 | `artifact_name` | string | `mutation-report` | Name of the report artifact (unique per call when a run calls this more than once) |
+| `changed_only` | boolean | `false` | Run only the mutants in code changed since base_ref (the lines the diff adds or modifies; see changed_scope) and score that subset. Needs base_ref. Off: every mutant runs. |
+| `base_ref` | string | empty | With changed_only: the commit or ref the change is measured from (a pull request's base sha); the diff is base_ref...HEAD |
+| `changed_scope` | string | `lines` | With changed_only: lines (a mutant counts when its line is in the diff) or files (every mutant of a touched file) |
 <!-- /generated -->
 
 ## Jobs and permissions

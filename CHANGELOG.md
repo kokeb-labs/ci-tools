@@ -15,6 +15,15 @@ that heading.
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-05
+
+### Added
+
+- **`ru-mutation`: changed code only.** New optional inputs `changed_only` (default `false`), `base_ref` and
+  `changed_scope` (`lines` or `files`) keep only the mutants in the lines a pull request adds or modifies
+  (`mutate.py list --changed-since REF`), score that subset, and print the counts. The shard count follows the
+  subset (one per 40 mutants, at most `shards`) and no shard runs when it is empty. Defaults change nothing.
+
 ## [1.29.0] - 2026-12-02
 
 ### Added
