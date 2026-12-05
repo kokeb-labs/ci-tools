@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-05
+
 ### Added
 
 - **`ru-mutation`: changed code only.** New optional inputs `changed_only` (default `false`), `base_ref` and
