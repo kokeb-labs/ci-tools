@@ -3,7 +3,8 @@
 finding. Standard library only (PyYAML for a YAML equivalents file).
 
   mutate.py list   --root DIR [--paths "a b"] [--catalogue GLOB ...] [--mode auto|catalogue|generated|both]
-                   [--equivalents FILE] [--max N] --out MUTANTS_JSON
+                   [--equivalents FILE] [--max N] [--changed-since REF [--changed-scope lines|files]]
+                   [--changed-diff FILE] --out MUTANTS_JSON
   mutate.py run    --root DIR --mutants MUTANTS_JSON [--shard I --shards N] [--workers N] [--build-parallel N]
                    [--cmake-args ARGS] [--source-dir DIR] [--build-target T] [--ctest-args ARGS] [--timeout-factor F]
                    --out RESULTS_JSON
@@ -25,6 +26,13 @@ Mutants come from two sources:
 --mode auto uses the catalogues when any exists and generates otherwise. The equivalents file (YAML or JSON:
 {id: reason}, or a list of {id, reason}, under an optional `equivalent:` key) lists mutants that cannot change
 behaviour; they are reported, not run. A listed id that matches no mutant is an error, so the file cannot rot.
+
+--changed-since REF keeps only the mutants in code the change touched: those whose file and line fall in the lines
+added or modified by `git diff REF...HEAD` (run in --root, paths relative to it), or, with --changed-scope files, in
+any file the diff touches. A catalogue mutant counts as touched when the line its old text sits on, or its entry in
+the catalogue file, is in the diff. Equivalents are checked against every mutant first (so a stale id still fails),
+then the list is cut; --max applies to what is left. The report scores that subset only. A failed git diff is an
+error, never an empty subset. --changed-diff FILE reads a unified diff (git diff --unified=0) instead of running git.
 
 run: the tree is copied once per worker (without .git and build folders), configured once and built; the unedited
 tree must build and pass its tests (else exit 2, since a failing test would count as a kill). Then every mutant of
@@ -81,14 +89,17 @@ def load_catalogue(path: str) -> list[dict]:
             continue
         if line[0] in "-+" and cur is not None and (len(line) == 1 or line[1] == " "):
             cur["old" if line[0] == "-" else "new"].append(line[2:])
+            cur["entry_end"] = n
         elif line.startswith("= ") and cur is not None:
             cur["equivalent"] = line[2:]
+            cur["entry_end"] = n
         else:
             parts = [x.strip() for x in line.split("|", 2)]
             if len(parts) != 3 or not all(parts[:2]):
                 raise SystemExit(f"::error file={path},line={n}::not 'id | file | what': {line[:80]}")
             cur = {"id": parts[0], "file": parts[1], "old": [], "new": [], "what": parts[2], "source": "catalogue",
-                   "operator": "catalogue", "catalogue": path, "line": 0, "column": 0}
+                   "operator": "catalogue", "catalogue": path, "line": 0, "column": 0, "entry_line": n,
+                   "entry_end": n}
             items.append(cur)
     for m in items:
         m["old"], m["new"] = "\n".join(m["old"]), "\n".join(m["new"])
@@ -258,6 +269,64 @@ def load_equivalents(path: str) -> dict[str, str]:
     return out
 
 
+# ------------------------------------------------------------------------------------------------------ changed code
+
+def parse_diff(text: str) -> dict[str, list[tuple[int, int]]]:
+    """File -> (first, last) line ranges added or modified, from a `git diff --unified=0` text. A pure deletion adds
+    no range; a deleted file is not listed."""
+    changed: dict[str, list[tuple[int, int]]] = {}
+    path = None
+    for line in text.splitlines():
+        if line.startswith("+++ "):
+            name = line[4:].split("\t")[0].strip()
+            if name.startswith('"') and name.endswith('"'):
+                name = name[1:-1]
+            if name == "/dev/null":
+                path = None
+            else:
+                path = name[2:] if name[:2] in ("b/", "w/") else name
+                changed.setdefault(path, [])
+        elif line.startswith("@@") and path is not None:
+            m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
+            if m:
+                first, count = int(m.group(1)), int(m.group(2)) if m.group(2) is not None else 1
+                if count > 0:
+                    changed[path].append((first, first + count - 1))
+    return changed
+
+
+def git_changed(root: str, ref: str) -> dict[str, list[tuple[int, int]]]:
+    """The lines HEAD adds or modifies since the merge base with REF, paths relative to root."""
+    cmd = ["git", "-c", "core.quotepath=off", "-C", root, "diff", "--unified=0", "--no-color", "--no-ext-diff",
+           "--no-renames", "--relative", f"{ref}...HEAD", "--", "."]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        # An empty subset would pass the gate with no mutant run, so a diff that cannot be made is an error.
+        raise SystemExit(f"::error::git diff {ref}...HEAD failed (is the history fetched, fetch-depth 0?): "
+                         + (r.stderr.strip().splitlines() or ["no message"])[-1])
+    return parse_diff(r.stdout)
+
+
+def touches(first: int, last: int, ranges: list[tuple[int, int]]) -> bool:
+    return any(lo <= last and first <= hi for lo, hi in ranges)
+
+
+def in_changed(m: dict, changed: dict[str, list[tuple[int, int]]], scope: str) -> bool:
+    ranges = changed.get(m["file"])
+    if ranges is not None and scope == "files":
+        return True
+    if ranges is not None:
+        if m["line"] <= 0:  # a catalogue edit whose text is not in the file: keep it, the catalogue has drifted
+            return True
+        last = m["line"] + (m["old"].count("\n") if m.get("source") == "catalogue" else 0)
+        if touches(m["line"], last, ranges):
+            return True
+    cat = changed.get(m.get("catalogue", ""))
+    if cat is not None and m.get("entry_line"):
+        return scope == "files" or touches(m["entry_line"], m.get("entry_end", m["entry_line"]), cat)
+    return False
+
+
 # ------------------------------------------------------------------------------------------------------------- list
 
 def cmd_list(a) -> int:
@@ -302,6 +371,19 @@ def cmd_list(a) -> int:
         if m.get("equivalent"):
             equivalent.setdefault(m["id"], m["equivalent"])
         m["equivalent"] = equivalent.get(m["id"], "")
+    changed_note = None
+    if a.changed_since or a.changed_diff:
+        if a.changed_diff:
+            with open(a.changed_diff, encoding="utf-8") as fh:
+                changed = parse_diff(fh.read())
+        else:
+            changed = git_changed(root, a.changed_since)
+        kept = [m for m in mutants if in_changed(m, changed, a.changed_scope)]
+        changed_note = {"ref": a.changed_since or a.changed_diff, "scope": a.changed_scope, "files": len(changed),
+                        "total": len(mutants), "kept": len(kept), "kept_to_run": sum(1 for m in kept if not m["equivalent"])}
+        print(f"changed-only ({a.changed_scope}) since {changed_note['ref']}: {len(changed)} file(s) in the diff, "
+              f"{len(kept)} of {len(mutants)} mutant(s) in changed code, {changed_note['kept_to_run']} to run")
+        mutants = kept
     if a.max and a.max > 0:
         active = sorted((m for m in mutants if not m["equivalent"]), key=lambda m: m["id"])
         keep = {m["id"] for m in active[: a.max]}
@@ -310,8 +392,8 @@ def cmd_list(a) -> int:
         if dropped:
             print(f"::notice::max_mutants {a.max}: {dropped} mutant(s) not run (a stable sample by id)")
     with open(a.out, "w", encoding="utf-8") as fh:
-        json.dump({"mode": mode, "catalogues": [os.path.relpath(c, root) for c in cats], "mutants": mutants}, fh,
-                  indent=1)
+        json.dump({"mode": mode, "catalogues": [os.path.relpath(c, root) for c in cats], "changed_only": changed_note,
+                   "mutants": mutants}, fh, indent=1)
     eq = sum(1 for m in mutants if m["equivalent"])
     print(f"{len(mutants)} mutant(s) ({mode}): {len(mutants) - eq} to run, {eq} equivalent")
     return 1 if stale else 0
@@ -544,10 +626,14 @@ def cmd_report(a) -> int:
     passed = not problems
     os.makedirs(a.report_dir, exist_ok=True)
     write_mte(rows, a.root, threshold, os.path.join(a.report_dir, "mutation-report.json"))
-    lines = [f"### Mutation testing ({doc.get('mode', '?')}, level {a.level})", "",
-             f"Kill rate **{rate:.1f} %** (threshold {threshold:g} %): {count['killed']} killed, "
-             f"{count['survived']} survived, {count['compile_error']} did not compile (not scored), "
-             f"{count['broken']} broken, {count['equivalent']} equivalent (not run), {count['missing']} missing.", ""]
+    co = doc.get("changed_only")
+    lines = [f"### Mutation testing ({doc.get('mode', '?')}, level {a.level})", ""]
+    if co:
+        lines += [f"Changed code only ({co['scope']}) since `{co['ref']}`: {co['kept']} of {co['total']} mutant(s) are in "
+                  f"changed code ({co['files']} file(s) in the diff); the rest run at release or with the `full-ci` label.", ""]
+    lines += [f"Kill rate **{rate:.1f} %** (threshold {threshold:g} %): {count['killed']} killed, "
+              f"{count['survived']} survived, {count['compile_error']} did not compile (not scored), "
+              f"{count['broken']} broken, {count['equivalent']} equivalent (not run), {count['missing']} missing.", ""]
     shown = [(m, r) for m, r in rows if r["status"] in ("survived", "broken", "missing")]
     if shown:
         lines += ["| Mutant | Where | Verdict | Edit or note |", "| --- | --- | --- | --- |"]
@@ -650,6 +736,9 @@ def main() -> int:
     p.add_argument("--mode", default="auto", choices=["auto", "catalogue", "generated", "both"])
     p.add_argument("--equivalents", default="")
     p.add_argument("--max", type=int, default=0)
+    p.add_argument("--changed-since", default="", help="keep mutants in lines changed since this ref (merge base)")
+    p.add_argument("--changed-scope", default="lines", choices=["lines", "files"])
+    p.add_argument("--changed-diff", default="", help="a unified diff (--unified=0) to use instead of running git")
     p.add_argument("--out", required=True)
     p = sub.add_parser("run")
     p.add_argument("--root", default=".")

@@ -481,6 +481,9 @@ jobs:
 | `enforce` | boolean | no | `true` | Fail the job by the level's policy; false reports only (the counts are in the outputs) |
 | `timeout_minutes` | string | no | `120` | Timeout of each shard's job, in minutes |
 | `artifact_name` | string | no | `mutation-report` | Name of the report artifact (unique per call when a run calls this more than once) |
+| `changed_only` | boolean | no | `false` | Run only the mutants in code changed since base_ref (the lines the diff adds or modifies; see changed_scope) and score that subset. Needs base_ref. Off: every mutant runs. |
+| `base_ref` | string | no | `""` | With changed_only: the commit or ref the change is measured from (a pull request's base sha); the diff is base_ref...HEAD |
+| `changed_scope` | string | no | `lines` | With changed_only: lines (a mutant counts when its line is in the diff) or files (every mutant of a touched file) |
 <!-- inputs:ru-mutation.yml:end -->
 
 ### ru-pin-hygiene
