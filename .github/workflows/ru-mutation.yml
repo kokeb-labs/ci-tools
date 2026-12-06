@@ -175,7 +175,7 @@ jobs:
           submodules: ${{ inputs.submodules }}
           persist-credentials: false
           # The diff base needs the history (the merge base of base_ref and HEAD).
-          fetch-depth: ${{ inputs.changed_only && 0 || 1 }}
+          fetch-depth: ${{ inputs.changed_only && '0' || '1' }}
       # The scripts at the commit of this workflow (the same trust as this file).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

@@ -31,6 +31,7 @@ The checks every pull request to this repository runs, and what each one proves.
 | Script | Run by | Fails when |
 | --- | --- | --- |
 | `.github/scripts/check_run_tails.py` | `workflow-checks` | A `run:` block ends in a bare `cond && cmd` |
+| `.github/scripts/check_falsy_ternary.py` | `workflow-checks` | An expression `cond && 0 \|\| x` (or `false`, `null`, `''`) has a falsy value after `&&`, so it is always `x` |
 | `.github/scripts/check_permissions.py` | `workflow-checks` | The permissions of a workflow differ from the README table |
 | `.github/scripts/gen_readme_inputs.py --check` | `workflow-checks` | A README inputs table differs from its workflow |
 | `tools/cmake_matrix/test_cmake_matrix.py`, `tools/mutation/test_mutation.py`, `tools/pins/test_pins.py`, `tools/layering/test_layering.py`, `tools/catalog/test_catalog.py` | `workflow-checks` | A unit test of the scripts behind `ru-cmake-matrix`, `ru-mutation`, `ru-pin-hygiene`, `ru-layering` or `ru-catalog` fails |
@@ -52,6 +53,7 @@ and to the theme package's pinned toolchain.
 python3 -m pip install ./packages/kokeb-mkdocs-theme   # brings PyYAML
 python3 .github/scripts/check_run_tails.py .github/workflows/*.yml .github/actions/*/action.yml
 python3 .github/scripts/shellcheck_actions.py .github/actions/*/action.yml
+python3 .github/scripts/check_falsy_ternary.py .github/workflows/*.yml .github/actions/*/action.yml
 python3 .github/scripts/check_permissions.py
 python3 .github/scripts/gen_readme_inputs.py --check
 python3 .github/scripts/check_repo_checks.py

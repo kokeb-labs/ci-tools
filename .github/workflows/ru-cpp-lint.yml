@@ -106,7 +106,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: ${{ inputs.files_changed_only && 0 || 1 }}  # the base branch, to list changed files
+          fetch-depth: ${{ inputs.files_changed_only && '0' || '1' }}  # the base branch, to list changed files
 
       - name: Prepare clang configuration
         env:

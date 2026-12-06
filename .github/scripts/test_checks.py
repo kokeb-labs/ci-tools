@@ -123,6 +123,35 @@ class RunTails(unittest.TestCase):
         self.assertEqual(self.check('if [ -n "$X" ]; then\n  echo set\nfi\n').returncode, 0)
 
 
+class FalsyTernary(unittest.TestCase):
+    def check(self, expr: str) -> subprocess.CompletedProcess:
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "w.yml")
+        with open(p, "w") as fh:
+            fh.write("jobs:\n  a:\n    steps:\n      - with:\n          x: " + expr + "\n")
+        return run("check_falsy_ternary.py", p)
+
+    def test_zero_fails(self):
+        r = self.check("${{ inputs.changed_only && 0 || 1 }}")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("always the `||` value", r.stdout)
+
+    def test_false_null_and_empty_string_fail(self):
+        for falsy in ("false", "null", "''", '""'):
+            self.assertEqual(self.check("${{ a && %s || b }}" % falsy).returncode, 1, falsy)
+
+    def test_string_zero_passes(self):
+        self.assertEqual(self.check("${{ inputs.changed_only && '0' || '1' }}").returncode, 0)
+
+    def test_truthy_numbers_pass(self):
+        self.assertEqual(self.check("${{ a && 1 || 0 }}").returncode, 0)
+
+    def test_shipped_workflows_pass(self):
+        wf = pathlib.Path(HERE).parent / "workflows"
+        files = sorted(str(f) for f in wf.glob("*.yml"))
+        self.assertEqual(run("check_falsy_ternary.py", *files).returncode, 0)
+
+
 def gate_script() -> str:
     import yaml
     path = os.path.join(HERE, "..", "workflows", "ru-ci-gate.yml")
