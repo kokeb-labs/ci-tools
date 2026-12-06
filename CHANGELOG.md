@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.30.1] - 2026-12-06
+
 ### Fixed
 
 - `ru-mutation`, `ru-cpp-lint`: `fetch-depth: ${{ inputs.x && 0 || 1 }}` was always 1, because 0 is falsy in an
