@@ -111,6 +111,9 @@ jobs:
       - name: No run block ends with a bare `cond && cmd`
         run: python .github/scripts/check_run_tails.py .github/workflows/*.yml .github/actions/*/action.yml
 
+      - name: No expression has a falsy value after `&&` (`cond && 0 || 1` is always 1)
+        run: python .github/scripts/check_falsy_ternary.py .github/workflows/*.yml .github/actions/*/action.yml templates/*/.github/workflows/*.yml
+
       - name: Job permissions match the README permissions table
         run: python .github/scripts/check_permissions.py
 

@@ -15,6 +15,13 @@ that heading.
 
 ## [Unreleased]
 
+### Fixed
+
+- `ru-mutation`, `ru-cpp-lint`: `fetch-depth: ${{ inputs.x && 0 || 1 }}` was always 1, because 0 is falsy in an
+  expression, so a changed-only run could not diff against the base (`git diff <base>...HEAD failed: Invalid
+  symmetric difference expression`). The value is now the string `'0'`. The self-CI fails an expression with a
+  falsy value after `&&` (`check_falsy_ternary.py`).
+
 ## [1.30.0] - 2026-12-05
 
 ### Added
