@@ -2137,6 +2137,12 @@ every mutant runs.</p>
 <td>actions/checkout submodules value: false, true or recursive</td>
 </tr>
 <tr>
+<td><code>submodule_paths</code></td>
+<td>string</td>
+<td>empty</td>
+<td>Space-separated exact submodule paths from .gitmodules, to initialise with <code>git submodule update --init --depth 1</code> after the checkout, on top of <code>submodules</code> (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https.</td>
+</tr>
+<tr>
 <td><code>enforce</code></td>
 <td>boolean</td>
 <td><code>true</code></td>
@@ -2190,17 +2196,17 @@ every mutant runs.</p>
 <tr>
 <td><code>plan</code> (mutants)</td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; <code>actions/checkout</code>; Install PyYAML (pinned, hash-checked); List the mutants; <code>actions/upload-artifact</code></td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; Install PyYAML (pinned, hash-checked); List the mutants; <code>actions/upload-artifact</code></td>
 </tr>
 <tr>
 <td><code>run</code></td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; <code>actions/checkout</code>; <code>actions/download-artifact</code>; Install the compiler (toolchain.json); Build and test every mutant of the shard; <code>actions/upload-artifact</code></td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; <code>actions/download-artifact</code>; Install the compiler (toolchain.json); Build and test every mutant of the shard; <code>actions/upload-artifact</code></td>
 </tr>
 <tr>
 <td><code>report</code> (kill rate)</td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; <code>actions/checkout</code>; <code>actions/download-artifact</code>; <code>actions/download-artifact</code>; Kill rate and report; <code>actions/upload-artifact</code></td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; <code>actions/download-artifact</code>; <code>actions/download-artifact</code>; Kill rate and report; <code>actions/upload-artifact</code></td>
 </tr>
 </tbody>
 </table>

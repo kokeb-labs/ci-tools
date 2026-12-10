@@ -2098,6 +2098,12 @@ configuration's artifact holds <code>result.json</code> and, when tests ran, <co
 <td>actions/checkout submodules value: false, true or recursive</td>
 </tr>
 <tr>
+<td><code>submodule_paths</code></td>
+<td>string</td>
+<td>empty</td>
+<td>Space-separated exact submodule paths from .gitmodules, to initialise with <code>git submodule update --init --depth 1</code> after the checkout, on top of <code>submodules</code> (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https.</td>
+</tr>
+<tr>
 <td><code>max_parallel</code></td>
 <td>string</td>
 <td><code>4</code></td>
@@ -2156,12 +2162,12 @@ configuration's artifact holds <code>result.json</code> and, when tests ran, <co
 <tr>
 <td><code>build</code></td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; <code>actions/checkout</code>; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report</td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report</td>
 </tr>
 <tr>
 <td><code>build-esp-idf</code></td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; <code>actions/checkout</code>; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report</td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report</td>
 </tr>
 <tr>
 <td><code>report</code> (matrix result)</td>

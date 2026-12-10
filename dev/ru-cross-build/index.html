@@ -1773,6 +1773,9 @@ whole minute, instead of one per core and one for checking the list.</p>
 </tr>
 </tbody>
 </table>
+<p><code>submodule_paths</code> initialises the listed submodules (space-separated exact <code>.gitmodules</code> paths) shallow after the
+checkout, for a build that needs a few of them. They are fetched over https without credentials, so they must be
+readable anonymously. The workflow has no <code>submodules</code> input.</p>
 <p>The default is <code>cortex-m0plus cortex-m4f cortex-m7f</code>: the smallest core without an FPU, and the two most common
 cores with one.</p>
 <h2 id="what-to-build">What to build<a class="headerlink" href="#what-to-build" title="Permanent link">&para;</a></h2>

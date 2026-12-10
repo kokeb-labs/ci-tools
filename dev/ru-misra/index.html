@@ -1965,7 +1965,7 @@ keep their review step (MISRA Compliance:2020 §3.5), as the <a href="../tool-va
 <tr>
 <td><code>scan</code></td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; <code>actions/checkout</code>; <code>actions/checkout</code>; <code>actions/cache</code>; Install the validated toolchain (toolchain.json, hash-checked); Tool versions; Scan; Upload the configuration's results</td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; <code>actions/checkout</code>; <code>actions/cache</code>; Install the validated toolchain (toolchain.json, hash-checked); Tool versions; Scan; Upload the configuration's results</td>
 </tr>
 <tr>
 <td><code>report</code> (per-guideline report)</td>
@@ -2023,6 +2023,12 @@ keep their review step (MISRA Compliance:2020 §3.5), as the <a href="../tool-va
 <td>number</td>
 <td><code>60</code></td>
 <td>Time limit of each scan job in minutes (large header-only drivers need more than the default)</td>
+</tr>
+<tr>
+<td><code>submodule_paths</code></td>
+<td>string</td>
+<td>empty</td>
+<td>Space-separated exact submodule paths from .gitmodules, to initialise with <code>git submodule update --init --depth 1</code> after the checkout (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https.</td>
 </tr>
 <tr>
 <td><code>scan_parallel</code></td>
