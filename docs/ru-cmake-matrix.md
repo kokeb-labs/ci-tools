@@ -103,6 +103,7 @@ configuration's artifact holds `result.json` and, when tests ran, `junit.xml`.
 | `ctest_args` | string | empty | Extra ctest arguments, e.g. -L unit |
 | `install_consumer` | string | empty | A CMake project that uses the installed package through find_package: after each host entry's tests, the build is installed to a staging prefix and this project is configured (with CMAKE_PREFIX_PATH and -DMATRIX_ENTRY=<name>), built and tested. Skipped with a warning while it has no CMakeLists.txt. |
 | `submodules` | string | `false` | actions/checkout submodules value: false, true or recursive |
+| `submodule_paths` | string | empty | Space-separated submodule paths (as listed in .gitmodules) to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. |
 | `max_parallel` | string | `4` | Most configurations built at the same time (strategy.max-parallel) |
 | `build_parallel` | string | empty | Jobs of each cmake --build and ctest; empty uses the runner's processor count |
 | `ccache` | boolean | `true` | Use ccache with a per-configuration Actions cache |
@@ -117,8 +118,8 @@ configuration's artifact holds `result.json` and, when tests ran, `junit.xml`.
 | Job | Permissions | Steps |
 | --- | --- | --- |
 | `plan` (configurations) | `contents: read` | `actions/checkout`; `actions/checkout`; Install PyYAML (pinned, hash-checked); Plan the configurations |
-| `build` | `contents: read` | `actions/checkout`; `actions/checkout`; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report |
-| `build-esp-idf` | `contents: read` | `actions/checkout`; `actions/checkout`; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report |
+| `build` | `contents: read` | `actions/checkout`; Initialise the listed submodules; `actions/checkout`; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report |
+| `build-esp-idf` | `contents: read` | `actions/checkout`; Initialise the listed submodules; `actions/checkout`; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report |
 | `report` (matrix result) | `contents: read` | `actions/checkout`; Download the results; Result of every configuration |
 <!-- /generated -->
 
