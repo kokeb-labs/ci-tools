@@ -104,6 +104,15 @@ on:
         type: string
         required: false
         default: "false"
+      submodule_paths:
+        description: >-
+          Space-separated exact submodule paths from .gitmodules, to initialise with
+          `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none).
+          Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be
+          readable without credentials (the checkout keeps none) and over https.
+        type: string
+        required: false
+        default: ""
       enforce:
         description: "Fail the job by the level's policy; false reports only (the counts are in the outputs)"
         type: boolean
@@ -176,6 +185,37 @@ jobs:
           persist-credentials: false
           # The diff base needs the history (the merge base of base_ref and HEAD).
           fetch-depth: ${{ inputs.changed_only && '0' || '1' }}
+      - name: Initialise the listed submodules
+        if: ${{ inputs.submodule_paths != '' }}
+        env:
+          PATHS: ${{ inputs.submodule_paths }}
+        run: |
+          set -euo pipefail
+          # The value arrives only through the environment. Split it into words (no globbing, no expansion), check
+          # every word before any is used, then initialise each one shallow.
+          words=()
+          read -r -d '' -a words <<< "$PATHS" || true
+          # Only paths that .gitmodules lists, exactly.
+          known="$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' || true)"
+          for p in ${words[@]+"${words[@]}"}; do
+            shown="${p//[^A-Za-z0-9._\/-]/?}"
+            if ! [[ "$p" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "::error::submodule_paths: '$shown' has characters outside A-Z a-z 0-9 . _ / -"; exit 1
+            fi
+            case "$p" in
+              /*) echo "::error::submodule_paths: '$shown' is absolute; give a path relative to the repository root"; exit 1 ;;
+            esac
+            case "/$p/" in
+              */../*) echo "::error::submodule_paths: '$shown' contains '..'"; exit 1 ;;
+            esac
+            if ! printf '%s\n' "$known" | grep -qxF -- "$p"; then
+              echo "::error::submodule_paths: '$shown' is not a submodule path in .gitmodules"; exit 1
+            fi
+          done
+          # Only https (and nothing else) may be fetched from; "--" ends the options.
+          for p in ${words[@]+"${words[@]}"}; do
+            git -c protocol.allow=never -c protocol.https.allow=always submodule update --init --depth 1 -- "$p"
+          done
       # The scripts at the commit of this workflow (the same trust as this file).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -270,6 +310,37 @@ jobs:
         with:
           submodules: ${{ inputs.submodules }}
           persist-credentials: false
+      - name: Initialise the listed submodules
+        if: ${{ inputs.submodule_paths != '' }}
+        env:
+          PATHS: ${{ inputs.submodule_paths }}
+        run: |
+          set -euo pipefail
+          # The value arrives only through the environment. Split it into words (no globbing, no expansion), check
+          # every word before any is used, then initialise each one shallow.
+          words=()
+          read -r -d '' -a words <<< "$PATHS" || true
+          # Only paths that .gitmodules lists, exactly.
+          known="$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' || true)"
+          for p in ${words[@]+"${words[@]}"}; do
+            shown="${p//[^A-Za-z0-9._\/-]/?}"
+            if ! [[ "$p" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "::error::submodule_paths: '$shown' has characters outside A-Z a-z 0-9 . _ / -"; exit 1
+            fi
+            case "$p" in
+              /*) echo "::error::submodule_paths: '$shown' is absolute; give a path relative to the repository root"; exit 1 ;;
+            esac
+            case "/$p/" in
+              */../*) echo "::error::submodule_paths: '$shown' contains '..'"; exit 1 ;;
+            esac
+            if ! printf '%s\n' "$known" | grep -qxF -- "$p"; then
+              echo "::error::submodule_paths: '$shown' is not a submodule path in .gitmodules"; exit 1
+            fi
+          done
+          # Only https (and nothing else) may be fetched from; "--" ends the options.
+          for p in ${words[@]+"${words[@]}"}; do
+            git -c protocol.allow=never -c protocol.https.allow=always submodule update --init --depth 1 -- "$p"
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: ${{ fromJSON(toJSON(job)).workflow_repository || 'kokeb-labs/ci-tools' }}
@@ -347,6 +418,37 @@ jobs:
         with:
           submodules: ${{ inputs.submodules }}
           persist-credentials: false
+      - name: Initialise the listed submodules
+        if: ${{ inputs.submodule_paths != '' }}
+        env:
+          PATHS: ${{ inputs.submodule_paths }}
+        run: |
+          set -euo pipefail
+          # The value arrives only through the environment. Split it into words (no globbing, no expansion), check
+          # every word before any is used, then initialise each one shallow.
+          words=()
+          read -r -d '' -a words <<< "$PATHS" || true
+          # Only paths that .gitmodules lists, exactly.
+          known="$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' || true)"
+          for p in ${words[@]+"${words[@]}"}; do
+            shown="${p//[^A-Za-z0-9._\/-]/?}"
+            if ! [[ "$p" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "::error::submodule_paths: '$shown' has characters outside A-Z a-z 0-9 . _ / -"; exit 1
+            fi
+            case "$p" in
+              /*) echo "::error::submodule_paths: '$shown' is absolute; give a path relative to the repository root"; exit 1 ;;
+            esac
+            case "/$p/" in
+              */../*) echo "::error::submodule_paths: '$shown' contains '..'"; exit 1 ;;
+            esac
+            if ! printf '%s\n' "$known" | grep -qxF -- "$p"; then
+              echo "::error::submodule_paths: '$shown' is not a submodule path in .gitmodules"; exit 1
+            fi
+          done
+          # Only https (and nothing else) may be fetched from; "--" ends the options.
+          for p in ${words[@]+"${words[@]}"}; do
+            git -c protocol.allow=never -c protocol.https.allow=always submodule update --init --depth 1 -- "$p"
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: ${{ fromJSON(toJSON(job)).workflow_repository || 'kokeb-labs/ci-tools' }}

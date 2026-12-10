@@ -15,6 +15,22 @@ that heading.
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-10
+
+### Added
+
+- `ru-mutation`, `ru-cmake-matrix`, `ru-misra`, `ru-cross-build`: input `submodule_paths` (default empty: no change).
+  After the checkout, each listed submodule path (space-separated, as in `.gitmodules`) is initialised with
+  `git submodule update --init --depth 1`, so a job can take one submodule (for example `third_party/canopennode`)
+  with `submodules: "false"` instead of all of them. It adds to `submodules` where a workflow has that input
+  (`ru-misra` and `ru-cross-build` have not). The value reaches the script only through an environment variable; each
+  word must match `^[A-Za-z0-9._/-]+$`, be relative and contain no `..`, and every word is checked before any is
+  used, and must equal a path listed in `.gitmodules` exactly. The update runs with `protocol.allow=never` and
+  `protocol.https.allow=always`, so only https submodules can be fetched, and without credentials (the checkout
+  keeps none), so the listed submodules must be readable anonymously. A blank value counts as empty.
+  `tools/submodule_paths/test_submodule_paths.py` (in the self-CI) checks that the four copies of the step
+  agree and runs it against scratch repositories (a good path, `..`, absolute paths, shell metacharacters, globs).
+
 ## [1.30.1] - 2026-12-06
 
 ### Fixed

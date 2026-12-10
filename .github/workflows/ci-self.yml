@@ -143,6 +143,9 @@ jobs:
       - name: Unit tests for ru-mutation's operators, listing and kill-rate policy
         run: python tools/mutation/test_mutation.py
 
+      - name: Unit tests for the `submodule_paths` step (copies agree; good path, '..', absolute, metacharacters)
+        run: python tools/submodule_paths/test_submodule_paths.py
+
       - name: Unit tests for ru-pin-hygiene's checks (fake GitHub API, scratch repositories)
         run: python tools/pins/test_pins.py
 
