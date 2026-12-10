@@ -26,8 +26,9 @@ whole minute, instead of one per core and one for checking the list.
 | `cortex-m7f` | `-mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-d16` |
 | `cortex-m33f` | `-mcpu=cortex-m33 -mthumb -mfloat-abi=hard -mfpu=fpv5-sp-d16` |
 
-`submodule_paths` initialises the listed submodules (space-separated paths from `.gitmodules`, relative, no `..`)
-shallow after the checkout, for a build that needs a few of them. The workflow has no `submodules` input.
+`submodule_paths` initialises the listed submodules (space-separated exact `.gitmodules` paths) shallow after the
+checkout, for a build that needs a few of them. They are fetched over https without credentials, so they must be
+readable anonymously. The workflow has no `submodules` input.
 
 The default is `cortex-m0plus cortex-m4f cortex-m7f`: the smallest core without an FPU, and the two most common
 cores with one.

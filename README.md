@@ -204,7 +204,7 @@ jobs:
 | --- | --- | --- | --- | --- |
 | `build_target` | string | yes | - | The CMake target to build for each core: a library or object library that instantiates the code (for a Kokeb driver, `<chip>_optimised_build`, which compiles every test source with the strict flags). |
 | `cmake_args` | string | no | `""` | Extra CMake configure arguments, e.g. -DMYCHIP_BUILD_TESTS=ON |
-| `submodule_paths` | string | no | `""` | Space-separated submodule paths (as listed in .gitmodules) to initialise with `git submodule update --init --depth 1` after the checkout (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. |
+| `submodule_paths` | string | no | `""` | Space-separated exact submodule paths from .gitmodules, to initialise with `git submodule update --init --depth 1` after the checkout (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https. |
 | `source_dir` | string | no | `.` | CMake source directory, relative to the repository root |
 | `cores` | string | no | `cortex-m0plus cortex-m4f cortex-m7f` | Space-separated cores: cortex-m0plus, cortex-m3, cortex-m4f, cortex-m7f, cortex-m33f. All are built in one job unless per_core_jobs is true. |
 | `per_core_jobs` | boolean | no | `false` | Build each core in its own job (the behaviour before 1.11.0). False (default) builds every core in one job: the toolchain is downloaded once, and a private repository is billed one rounded-up job instead of one per core plus the plan job. |
@@ -374,7 +374,7 @@ jobs:
 | `cmake_args` | string | no | `""` | Configure arguments that build every translation unit of the code under paths (for example -DMYCHIP_BUILD_TESTS=ON) |
 | `build_target` | string | no | `""` | Target of the host build; empty builds all |
 | `scan_timeout_minutes` | number | no | `60` | Time limit of each scan job in minutes (large header-only drivers need more than the default) |
-| `submodule_paths` | string | no | `""` | Space-separated submodule paths (as listed in .gitmodules) to initialise with `git submodule update --init --depth 1` after the checkout (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. |
+| `submodule_paths` | string | no | `""` | Space-separated exact submodule paths from .gitmodules, to initialise with `git submodule update --init --depth 1` after the checkout (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https. |
 | `scan_parallel` | string | no | `""` | Job count of the host and Cortex-M CMake builds that run under the CodeQL tracer. Empty: 2. Raise it for small projects on big runners; an unbounded count starves the runner on large test suites. |
 | `cross` | boolean | no | `true` | Also analyse the Cortex-M build (cortex-m4f, the Arm GNU toolchain of toolchain.json), whose preprocessor paths differ from the host's |
 | `cross_cmake_args` | string | no | `""` | Configure arguments of the Cortex-M build; empty uses cmake_args |
@@ -430,7 +430,7 @@ jobs:
 | `ctest_args` | string | no | `""` | Extra ctest arguments, e.g. -L unit |
 | `install_consumer` | string | no | `""` | A CMake project that uses the installed package through find_package: after each host entry's tests, the build is installed to a staging prefix and this project is configured (with CMAKE_PREFIX_PATH and -DMATRIX_ENTRY=<name>), built and tested. Skipped with a warning while it has no CMakeLists.txt. |
 | `submodules` | string | no | `false` | actions/checkout submodules value: false, true or recursive |
-| `submodule_paths` | string | no | `""` | Space-separated submodule paths (as listed in .gitmodules) to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. |
+| `submodule_paths` | string | no | `""` | Space-separated exact submodule paths from .gitmodules, to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https. |
 | `max_parallel` | string | no | `4` | Most configurations built at the same time (strategy.max-parallel) |
 | `build_parallel` | string | no | `""` | Jobs of each cmake --build and ctest; empty uses the runner's processor count |
 | `ccache` | boolean | no | `true` | Use ccache with a per-configuration Actions cache |
@@ -481,7 +481,7 @@ jobs:
 | `build_parallel` | string | no | `2` | Jobs of each worker's cmake --build and ctest |
 | `timeout_factor` | string | no | `3` | A mutant's tests time out after this many times the unedited tree's test time (at least 30 s) |
 | `submodules` | string | no | `false` | actions/checkout submodules value: false, true or recursive |
-| `submodule_paths` | string | no | `""` | Space-separated submodule paths (as listed in .gitmodules) to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. |
+| `submodule_paths` | string | no | `""` | Space-separated exact submodule paths from .gitmodules, to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https. |
 | `enforce` | boolean | no | `true` | Fail the job by the level's policy; false reports only (the counts are in the outputs) |
 | `timeout_minutes` | string | no | `120` | Timeout of each shard's job, in minutes |
 | `artifact_name` | string | no | `mutation-report` | Name of the report artifact (unique per call when a run calls this more than once) |

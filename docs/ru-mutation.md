@@ -127,7 +127,7 @@ every mutant runs.
 | `build_parallel` | string | `2` | Jobs of each worker's cmake --build and ctest |
 | `timeout_factor` | string | `3` | A mutant's tests time out after this many times the unedited tree's test time (at least 30 s) |
 | `submodules` | string | `false` | actions/checkout submodules value: false, true or recursive |
-| `submodule_paths` | string | empty | Space-separated submodule paths (as listed in .gitmodules) to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. |
+| `submodule_paths` | string | empty | Space-separated exact submodule paths from .gitmodules, to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https. |
 | `enforce` | boolean | `true` | Fail the job by the level's policy; false reports only (the counts are in the outputs) |
 | `timeout_minutes` | string | `120` | Timeout of each shard's job, in minutes |
 | `artifact_name` | string | `mutation-report` | Name of the report artifact (unique per call when a run calls this more than once) |

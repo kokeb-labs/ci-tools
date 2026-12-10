@@ -103,7 +103,7 @@ configuration's artifact holds `result.json` and, when tests ran, `junit.xml`.
 | `ctest_args` | string | empty | Extra ctest arguments, e.g. -L unit |
 | `install_consumer` | string | empty | A CMake project that uses the installed package through find_package: after each host entry's tests, the build is installed to a staging prefix and this project is configured (with CMAKE_PREFIX_PATH and -DMATRIX_ENTRY=<name>), built and tested. Skipped with a warning while it has no CMakeLists.txt. |
 | `submodules` | string | `false` | actions/checkout submodules value: false, true or recursive |
-| `submodule_paths` | string | empty | Space-separated submodule paths (as listed in .gitmodules) to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. |
+| `submodule_paths` | string | empty | Space-separated exact submodule paths from .gitmodules, to initialise with `git submodule update --init --depth 1` after the checkout, on top of `submodules` (empty: none). Each path may hold only A-Z a-z 0-9 . _ / - and must be relative, without '..'. The submodules must be readable without credentials (the checkout keeps none) and over https. |
 | `max_parallel` | string | `4` | Most configurations built at the same time (strategy.max-parallel) |
 | `build_parallel` | string | empty | Jobs of each cmake --build and ctest; empty uses the runner's processor count |
 | `ccache` | boolean | `true` | Use ccache with a per-configuration Actions cache |

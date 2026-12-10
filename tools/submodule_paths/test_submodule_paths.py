@@ -47,6 +47,14 @@ class StepText(unittest.TestCase):
         scripts = {step["run"] for _, step in found}
         self.assertEqual(len(scripts), 1, "the inlined scripts differ between the workflows")
 
+    def test_update_line_is_hardened(self):
+        # git refuses to create a submodule whose path starts with "-", so "--" cannot be killed by a behaviour test;
+        # the exact-path check already refuses such words (see test_refused_values), and this pins the update line.
+        for where, step in copies():
+            lines = [ln.strip() for ln in step["run"].splitlines() if "submodule update" in ln]
+            self.assertEqual(lines, ['git -c protocol.allow=never -c protocol.https.allow=always submodule update '
+                                     '--init --depth 1 -- "$p"'], where)
+
     def test_value_only_through_the_environment(self):
         for where, step in copies():
             self.assertEqual(step["env"], {"PATHS": "${{ inputs.submodule_paths }}"}, where)
@@ -65,14 +73,15 @@ class Behaviour(unittest.TestCase):
             repo = base / "src" / name
             repo.mkdir(parents=True)
             git(repo, "init", "-q", "-b", "main")
-            (repo / "f.txt").write_text(name)
-            git(repo, "add", ".")
-            git(repo, "commit", "-q", "-m", name)
+            for n in (1, 2):  # two commits, so a --depth 1 clone is visibly shallow
+                (repo / "f.txt").write_text(f"{name}{n}")
+                git(repo, "add", ".")
+                git(repo, "commit", "-q", "-m", f"{name}{n}")
         cls.main = base / "main"
         cls.main.mkdir()
         git(cls.main, "init", "-q", "-b", "main")
-        git(cls.main, "submodule", "add", "-q", str(base / "src" / "alpha"), "third_party/alpha")
-        git(cls.main, "submodule", "add", "-q", str(base / "src" / "beta"), "third_party/beta")
+        for name, path in (("alpha", "third_party/alpha"), ("beta", "third_party/beta")):
+            git(cls.main, "submodule", "add", "-q", f"file://{base / 'src' / name}", path)
         git(cls.main, "commit", "-q", "-m", "subs")
 
     @classmethod
@@ -85,10 +94,10 @@ class Behaviour(unittest.TestCase):
         subprocess.run(["git", "clone", "-q", str(self.main), str(work)], check=True, capture_output=True)
         return work
 
-    def run_step(self, work: Path, paths: str) -> subprocess.CompletedProcess:
+    def run_step(self, work: Path, paths: str, shell: str = "bash") -> subprocess.CompletedProcess:
         env = {**os.environ, "PATHS": paths, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow",
                "GIT_CONFIG_VALUE_0": "always"}
-        return subprocess.run(["bash", "-c", self.script], cwd=work, env=env, capture_output=True, text=True)
+        return subprocess.run([shell, "-c", self.script], cwd=work, env=env, capture_output=True, text=True)
 
     def has(self, work: Path, name: str) -> bool:
         return (work / "third_party" / name / "f.txt").exists()
@@ -99,6 +108,17 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(self.has(work, "alpha"))
         self.assertFalse(self.has(work, "beta"))
+        shallow = subprocess.run(["git", "-C", "third_party/alpha", "rev-parse", "--is-shallow-repository"], cwd=work,
+                                 capture_output=True, text=True).stdout.strip()
+        self.assertEqual(shallow, "true", "the submodule was not cloned with --depth 1")
+
+    def test_empty_and_whitespace_only_values_do_nothing(self):
+        for value in ("", "   ", "\n\t \n"):
+            with self.subTest(value=value):
+                work = self.fresh()
+                r = self.run_step(work, value)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertFalse(self.has(work, "alpha"))
 
     def test_several_words_split_on_spaces_and_newlines(self):
         work = self.fresh()
@@ -128,6 +148,11 @@ class Behaviour(unittest.TestCase):
             "glob": "third_party/*",
             "space-less dollar": "$HOME",
             "good word then bad word": "third_party/alpha ../x",
+            "option": "-x",
+            "option --recursive": "--recursive",
+            "not in .gitmodules": "third_party/gamma",
+            "a directory above a submodule": "third_party",
+            "prefix of a submodule path": "third_party/alph",
         }
         for label, value in bad.items():
             with self.subTest(label):
@@ -142,8 +167,20 @@ class Behaviour(unittest.TestCase):
     def test_a_dotted_name_is_not_a_parent_reference(self):
         work = self.fresh()
         r = self.run_step(work, "third_party/a..b")
-        # Valid by the rules; git itself then reports that no such submodule exists.
+        # Valid by the rules, but not listed in .gitmodules.
         self.assertNotIn("contains '..'", r.stdout)
+        self.assertIn("is not a submodule path", r.stdout)
+
+    def test_old_and_new_bash(self):
+        shells = [s for s in ("/bin/bash", "/opt/homebrew/bin/bash", "/usr/local/bin/bash", "/usr/bin/bash")
+                  if os.path.exists(s)]
+        for shell in shells:
+            with self.subTest(shell=shell):
+                work = self.fresh()
+                self.assertEqual(self.run_step(work, "  ", shell).returncode, 0)
+                r = self.run_step(work, "third_party/alpha", shell)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertTrue(self.has(work, "alpha"))
 
 
 if __name__ == "__main__":
