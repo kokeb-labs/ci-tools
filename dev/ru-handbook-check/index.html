@@ -1831,6 +1831,14 @@ level.</p>
 <td>The root of a driver holds only the committed entries ADR-0011 allows</td>
 </tr>
 <tr>
+<td>KB-REPO-010</td>
+<td><code>kind: hal</code>: the root holds only <code>firmware/</code>, <code>examples/</code>, <code>tests/</code>, <code>docs/</code>, <code>cmake/</code>, <code>_config/</code>, <code>tools/</code> and the common files, with no top-level <code>api/</code>, <code>lib/</code>, <code>boards/</code>, <code>app/</code>, <code>images/</code>, <code>variants/</code> or <code>deps/</code>; <code>firmware/</code> has <code>CMakeLists.txt</code>, <code>api/</code> (each <code>api/&lt;name&gt;/</code> with <code>hal/</code>), <code>lib/</code> and <code>boards/</code>, and <code>firmware/kb-core</code> is a submodule. A <code>firmware/</code> that holds only <code>boards/</code> passes with a warning ("code arrives")</td>
+</tr>
+<tr>
+<td>KB-REPO-011</td>
+<td><code>kind: firmware</code> (a product): the root holds only <code>firmware/</code>, <code>tests/</code>, <code>tools/</code>, <code>docs/</code>, <code>cmake/</code>, <code>_config/</code>, <code>version_lock.txt</code> and the common files, with no <code>deps/</code>, <code>main/</code>, <code>platform/</code>, <code>hal/</code> or <code>examples/</code>; <code>firmware/</code> has <code>CMakeLists.txt</code>, <code>app/</code>, <code>images/</code>, <code>variants/</code> and the HAL as a submodule <code>firmware/hal-*</code> (or <code>bsp-*</code>), and no <code>kb-core</code> submodule of its own</td>
+</tr>
+<tr>
 <td>KB-REPO-018</td>
 <td><code>driver.yml</code> has name, version, bus, mcus, peripheral and kb_core_min, matching <code>cmake/&lt;chip&gt;_build_settings.cmake</code></td>
 </tr>
@@ -1868,6 +1876,9 @@ level.</p>
 </tr>
 </tbody>
 </table>
+<p>The HAL and product layouts are ADR-0026. Both rules are <code>proposed</code>, so a finding is a warning until their
+<code>enforce_from</code> date (2027-03-01), then an error. The check reads the index (<code>git ls-files -s</code>), so a submodule is
+recognised without being checked out. The handbook kind for a product is <code>firmware</code>; there is no separate <code>app</code> kind.</p>
 <p>Code checks read only committed files, with comments and string literals blanked out first, so a word in a
 comment or a message never counts. <code>= delete</code> and placement <code>new</code> are not heap use.</p>
 <h2 id="how-a-finding-counts">How a finding counts<a class="headerlink" href="#how-a-finding-counts" title="Permanent link">&para;</a></h2>
