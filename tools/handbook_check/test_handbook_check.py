@@ -223,7 +223,7 @@ class RobotAndAssetsLayoutTest(unittest.TestCase):
 
     def test_assets_refuses_a_big_file(self):
         old = hc.ASSETS_MAX_BYTES
-        hc.ASSETS_MAX_BYTES = 10
+        hc.ASSETS_MAX_BYTES = 60
         try:
             bad = {**ASSETS, "robots/eb1/big.stl": "x" * 100}
             self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["robots/eb1/big.stl"])
