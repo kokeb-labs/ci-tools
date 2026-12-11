@@ -4,7 +4,7 @@
 The repository declares what it is in `.kokeb/handbook.yml`:
 
     handbook: "1.0"      # the handbook release it follows
-    kind: driver         # driver | library | hal | firmware | tooling | docs | template
+    kind: driver         # driver | library | hal | firmware (a product) | tooling | docs | template
     level: high          # standard | high | safety
     waivers:             # optional
       - rule: KB-DOC-004
@@ -53,6 +53,16 @@ ROOT_FILES = {"README.md", "LICENSE", "CHANGELOG.md", "CMakeLists.txt", "AGENTS.
               ".gitmodules", "driver.yml"}
 ROOT_DIRS = {".github", ".claude", ".kokeb", "_config", "cmake", "docs", "examples", "inc", "src", "tests", "tools",
              "third_party"}
+# ADR-0026: what the root of a HAL (kind hal, KB-REPO-010) or a product (kind firmware, KB-REPO-011) may hold.
+FW_COMMON_FILES = {"README.md", "LICENSE", "CHANGELOG.md", "CMakeLists.txt", "CMakePresets.json", "AGENTS.md", "CLAUDE.md",
+                   ".gitignore", ".gitmodules"}
+FW_COMMON_DIRS = {".github", ".claude", ".kokeb", "firmware", "tests", "docs", "cmake", "_config", "tools"}
+HAL_ROOT_DIRS = FW_COMMON_DIRS | {"examples"}
+APP_ROOT_FILES = FW_COMMON_FILES | {"version_lock.txt"}
+# Folders that moved into firmware/ (ADR-0026 rename table) or are gone, with where they go now.
+MOVED = {"api": "firmware/api/", "lib": "firmware/lib/", "boards": "firmware/boards/", "app": "firmware/app/",
+         "images": "firmware/images/", "variants": "firmware/variants/", "deps": "firmware/<hal-repo>/",
+         "hal": "firmware/<hal-repo>/", "platform": "firmware/images/<image>/", "main": "firmware/app/"}
 BUSES = {"spi", "i2c", "uart", "adc", "pio", "gpio", "can", "canopen", "modbus", "onewire", "none"}
 SOURCE_SUFFIXES = {".h", ".hpp", ".hh", ".ipp", ".inl", ".c", ".cc", ".cpp", ".cxx"}
 
@@ -64,7 +74,7 @@ class Finding:
     message: str
     path: str = ""
     line: int = 0
-    severity: str = "error"  # error | warning | notice, decided by rule status, date and waivers
+    severity: str = "error"  # error | warning | notice, decided by rule status, date and waivers; "warning" is kept
 
 
 class Repo:
@@ -96,9 +106,16 @@ class Repo:
             return False
         return LEVELS.index(self.level) >= LEVELS.index(r.get("from_level") or "standard")
 
-    def add(self, rule: str, check: str, message: str, path: str = "", line: int = 0) -> None:
+    def add(self, rule: str, check: str, message: str, path: str = "", line: int = 0, severity: str = "error") -> None:
         if self.applies(rule):
-            self.findings.append(Finding(rule, check, message, path, line))
+            self.findings.append(Finding(rule, check, message, path, line, severity))
+
+    def gitlinks(self) -> set[str]:
+        """Paths recorded as submodules (mode 160000) in the index."""
+        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-s"], capture_output=True, text=True)
+        if r.returncode != 0:
+            return set()
+        return {line.split("\t", 1)[1] for line in r.stdout.splitlines() if line.startswith("160000 ") and "\t" in line}
 
     # -- the declaration -----------------------------------------------------------------------------------------
     def load_declaration(self) -> str:
@@ -181,6 +198,77 @@ class Repo:
             elif not is_dir and name not in ROOT_FILES:
                 self.add("KB-REPO-005", "repo-layout",
                          f"{name} is not an allowed root file (tool configuration goes in _config/)", name)
+
+    def check_firmware_layout(self, files: list[str]) -> None:
+        """ADR-0026: a HAL (KB-REPO-010) or a product (KB-REPO-011) keeps every compiled line in firmware/."""
+        if self.kind not in ("hal", "firmware"):
+            return
+        hal = self.kind == "hal"
+        rule, check = ("KB-REPO-010" if hal else "KB-REPO-011"), "repo-layout"
+        root_files = FW_COMMON_FILES if hal else APP_ROOT_FILES
+        root_dirs = HAL_ROOT_DIRS if hal else FW_COMMON_DIRS
+        links = self.gitlinks()
+        entries: dict[str, bool] = {}
+        for f in files:
+            top, sep, _ = f.partition("/")
+            entries[top] = entries.get(top, False) or bool(sep)
+        for name, is_dir in sorted(entries.items()):
+            if (self.root / name).is_symlink():
+                self.add(rule, check, f"{name}: a symlink at the root", name)
+            elif name in links or is_dir:
+                if name in MOVED and name not in root_dirs:
+                    self.add(rule, check, f"{name}/ at the root: it lives in {MOVED[name]} (ADR-0026)", name)
+                elif name not in root_dirs:
+                    self.add(rule, check, f"{name}/ is not an allowed root folder; only firmware/ holds compiled "
+                             "code, the rest is tests/, tools/, docs/, cmake/ and _config/", name)
+            elif name not in root_files:
+                self.add(rule, check, f"{name} is not an allowed root file (tool configuration goes in _config/)", name)
+        under = sorted(f[len("firmware/"):] for f in files if f.startswith("firmware/"))
+        top = {f.split("/", 1)[0] for f in under}
+        if not under:
+            self.add(rule, check, "firmware/ is missing: every line compiled into an image lives there", "firmware")
+            return
+        if hal:
+            self.check_hal_firmware(under, top, links)
+        else:
+            self.check_app_firmware(under, top, links)
+
+    def check_hal_firmware(self, under: list[str], top: set[str], links: set[str]) -> None:
+        rule, check = "KB-REPO-010", "repo-layout"
+        code = {t for t in top if t not in ("boards", "kb-core")}
+        if not code:
+            self.add(rule, check, "firmware/ holds only boards/ so far: code arrives (CMakeLists.txt, api/, lib/ and "
+                     "the kb-core submodule are required once it does)", "firmware", severity="warning")
+            return
+        for need in ("CMakeLists.txt", "api", "lib", "boards"):
+            if need not in top:
+                self.add(rule, check, f"firmware/{need}{'' if need.endswith('.txt') else '/'} is missing", f"firmware/{need}")
+        for name in sorted(t for t in top if t in ("app", "images", "variants", "deps")):
+            self.add(rule, check, f"firmware/{name}/ belongs to a product repository, not a HAL", f"firmware/{name}")
+        if "CMakeLists.txt" in top and "firmware/kb-core" not in links:
+            self.add(rule, check, "firmware/kb-core must be the kb-core submodule, pinned to a release or rc tag "
+                     "(ADR-0026 item 8)", "firmware/kb-core")
+        api = sorted({f.split("/")[1] for f in under if f.startswith("api/") and f.count("/") >= 2})
+        for name in api:
+            if not any(f.startswith(f"api/{name}/hal/") for f in under):
+                self.add(rule, check, f"firmware/api/{name}/hal/ (the mission API target) is missing",
+                         f"firmware/api/{name}")
+
+    def check_app_firmware(self, under: list[str], top: set[str], links: set[str]) -> None:
+        rule, check = "KB-REPO-011", "repo-layout"
+        for need in ("CMakeLists.txt", "app", "images", "variants"):
+            if need not in top:
+                self.add(rule, check, f"firmware/{need}{'' if need.endswith('.txt') else '/'} is missing", f"firmware/{need}")
+        for name in sorted(t for t in top if t in ("deps", "main", "platform", "hal", "api", "lib", "boards")):
+            self.add(rule, check, f"firmware/{name}/ is not part of the product layout "
+                     f"({MOVED.get(name, 'a HAL folder')}; ADR-0026)", f"firmware/{name}")
+        if "firmware/kb-core" in links or any(p.endswith("kb-core") for p in links):
+            self.add(rule, check, "the product pins its own kb-core: kb-core comes nested inside the HAL "
+                     "(ADR-0026 item 8)", "firmware/kb-core")
+        hals = sorted(p for p in links if p.startswith("firmware/") and p.count("/") == 1)
+        if not [p for p in hals if re.match(r"firmware/(hal|bsp)-[\w.-]+$", p)]:
+            self.add(rule, check, "the HAL is not a submodule firmware/<hal-repo>/ (named after its repository, "
+                     "hal-* or bsp-*)", "firmware")
 
     def chip(self) -> tuple[str, str, pathlib.Path | None]:
         """(name, version) from cmake/<chip>_build_settings.cmake."""
@@ -321,6 +409,8 @@ class Repo:
     def settle(self) -> None:
         for f in self.findings:
             r = self.rules.get(f.rule, {})
+            if f.severity == "warning":
+                continue  # decided by the check itself (a notice that code is still to come)
             if f.rule in self.waivers:
                 w = self.waivers[f.rule]
                 f.severity = "notice"
@@ -405,6 +495,7 @@ def main() -> int:
         return 2
     files = repo.tracked()
     repo.check_root_layout(files)
+    repo.check_firmware_layout(files)
     repo.check_driver_manifest()
     repo.check_cmake(files)
     repo.check_sources(files)

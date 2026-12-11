@@ -49,7 +49,10 @@ GOOD = {
 }
 
 
-def make(files: dict[str, str]) -> pathlib.Path:
+SHA = "3237f1e07be52f9c68ad9769a01ddc5f57f0ebe2"
+
+
+def make(files: dict[str, str], links: tuple[str, ...] = ()) -> pathlib.Path:
     root = pathlib.Path(tempfile.mkdtemp())
     for rel, text in files.items():
         p = root / rel
@@ -57,15 +60,18 @@ def make(files: dict[str, str]) -> pathlib.Path:
         p.write_text(text)
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    for link in links:  # a submodule: a gitlink in the index, no checkout needed
+        subprocess.run(["git", "update-index", "--add", "--cacheinfo", f"160000,{SHA},{link}"], cwd=root, check=True)
     return root
 
 
-def run(files: dict[str, str], today=LATER) -> hc.Repo:
-    root = make(files)
+def run(files: dict[str, str], today=LATER, links: tuple[str, ...] = ()) -> hc.Repo:
+    root = make(files, links)
     repo = hc.Repo(root, RULES, today)
     repo.load_declaration()
     tracked = repo.tracked()
     repo.check_root_layout(tracked)
+    repo.check_firmware_layout(tracked)
     repo.check_driver_manifest()
     repo.check_cmake(tracked)
     repo.check_sources(tracked)
@@ -76,6 +82,93 @@ def run(files: dict[str, str], today=LATER) -> hc.Repo:
 
 def errors(repo: hc.Repo) -> list[tuple[str, str]]:
     return [(f.rule, f.message) for f in repo.findings if f.severity == "error"]
+
+
+COMMON = {"README.md": "# x\n", "LICENSE": "MIT\n", "CHANGELOG.md": "# Changelog\n", "CMakeLists.txt": "project(x)\n",
+          "CMakePresets.json": "{}\n", "tests/a.cpp": "\n", "docs/a.md": "# a\n", "cmake/a.cmake": "\n",
+          "_config/a.yml": "\n", "tools/a.py": "\n"}
+HAL = {**COMMON, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: hal\n', "examples/e.cpp": "\n",
+       "firmware/CMakeLists.txt": "\n", "firmware/api/nef/hal/a.hpp": "\n", "firmware/api/nef/hal_service/b.hpp": "\n",
+       "firmware/lib/managers/m.hpp": "\n", "firmware/boards/host/h.hpp": "\n"}
+HAL_LINKS = ("firmware/kb-core",)
+APP = {**COMMON, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: firmware\n', "version_lock.txt": "x\n",
+       "firmware/CMakeLists.txt": "\n", "firmware/app/a.cpp": "\n", "firmware/images/main/m.cpp": "\n",
+       "firmware/variants/v1/kb-image.yml": "\n"}
+APP_LINKS = ("firmware/hal-nefas",)
+
+
+def layout(repo: hc.Repo) -> list[tuple[str, str, str]]:
+    """(severity, path, message) of the KB-REPO-010 and KB-REPO-011 findings."""
+    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011")]
+
+
+class FirmwareLayoutTest(unittest.TestCase):
+    def test_good_hal_and_app_are_clean(self):
+        self.assertEqual(layout(run(HAL, links=HAL_LINKS)), [])
+        self.assertEqual(layout(run(APP, links=APP_LINKS)), [])
+
+    def test_hal_with_only_boards_passes_with_a_warning(self):
+        files = {**COMMON, ".kokeb/handbook.yml": HAL[".kokeb/handbook.yml"], "firmware/boards/x/b.hpp": "\n"}
+        found = layout(run(files))
+        self.assertEqual([s for s, _, _ in found], ["warning"])
+        self.assertIn("code arrives", found[0][2])
+        self.assertEqual(errors(run(files)), [])
+
+    def test_hal_without_firmware_fails(self):
+        files = {k: v for k, v in HAL.items() if not k.startswith("firmware/")}
+        self.assertEqual([p for s, p, _ in layout(run(files)) if s == "error"], ["firmware"])
+
+    def test_hal_missing_parts_and_kb_core(self):
+        files = {k: v for k, v in HAL.items() if not k.startswith(("firmware/lib/", "firmware/api/nef/hal/"))}
+        paths = sorted(p for s, p, _ in layout(run(files, links=())) if s == "error")
+        self.assertEqual(paths, ["firmware/api/nef", "firmware/kb-core", "firmware/lib"])
+
+    def test_hal_kb_core_must_be_a_submodule_not_a_folder(self):
+        files = {**HAL, "firmware/kb-core/CMakeLists.txt": "\n"}
+        self.assertEqual([p for s, p, _ in layout(run(files)) if s == "error"], ["firmware/kb-core"])
+
+    def test_hal_root_refuses_old_source_folders(self):
+        bad = {**HAL, "api/x.hpp": "\n", "lib/y.hpp": "\n", "boards/z.hpp": "\n", "app/a.cpp": "\n",
+               "images/i": "\n", "variants/v": "\n", "deps/d": "\n", "stray.txt": "\n"}
+        paths = sorted(p for s, p, _ in layout(run(bad, links=HAL_LINKS)) if s == "error")
+        self.assertEqual(paths, ["api", "app", "boards", "deps", "images", "lib", "stray.txt", "variants"])
+        msg = next(m for s, p, m in layout(run(bad, links=HAL_LINKS)) if p == "api")
+        self.assertIn("firmware/api/", msg)
+
+    def test_hal_refuses_product_folders_inside_firmware(self):
+        bad = {**HAL, "firmware/app/a.cpp": "\n"}
+        self.assertEqual([p for s, p, _ in layout(run(bad, links=HAL_LINKS)) if s == "error"], ["firmware/app"])
+
+    def test_app_root_may_hold_version_lock_but_not_examples(self):
+        bad = {**APP, "examples/e.cpp": "\n"}
+        self.assertEqual([p for s, p, _ in layout(run(bad, links=APP_LINKS))], ["examples"])
+
+    def test_app_refuses_deps_old_folders_and_missing_parts(self):
+        bad = {k: v for k, v in APP.items() if not k.startswith("firmware/variants/")}
+        bad.update({"deps/hal-nefas/x": "\n", "main/m.cpp": "\n", "platform/p.cpp": "\n", "hal/h.cpp": "\n"})
+        paths = sorted(p for s, p, _ in layout(run(bad, links=APP_LINKS)))
+        self.assertEqual(paths, ["deps", "firmware/variants", "hal", "main", "platform"])
+
+    def test_app_has_no_own_kb_core_and_needs_the_hal_gitlink(self):
+        own = layout(run(APP, links=APP_LINKS + ("firmware/kb-core",)))
+        self.assertEqual([p for _, p, _ in own], ["firmware/kb-core"])
+        none = layout(run(APP, links=()))
+        self.assertEqual([p for _, p, _ in none], ["firmware"])
+        old = layout(run(APP, links=("deps/hal-nefas",)))
+        self.assertIn("firmware", [p for _, p, _ in old])
+
+    def test_app_refuses_folders_in_firmware_that_belong_to_the_old_layout(self):
+        bad = {**APP, "firmware/deps/x": "\n", "firmware/platform/p.cpp": "\n"}
+        self.assertEqual(sorted(p for _, p, _ in layout(run(bad, links=APP_LINKS))), ["firmware/deps", "firmware/platform"])
+
+    def test_findings_warn_before_the_enforce_date(self):
+        bad = {**HAL, "api/x.hpp": "\n"}
+        self.assertEqual({s for s, _, _ in layout(run(bad, today=TODAY, links=HAL_LINKS))}, {"warning"})
+        self.assertEqual({s for s, _, _ in layout(run(bad, today=LATER, links=HAL_LINKS))}, {"error"})
+
+    def test_other_kinds_are_not_checked(self):
+        files = {**HAL, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: library\n', "api/x.hpp": "\n"}
+        self.assertEqual(layout(run(files)), [])
 
 
 class HandbookCheckTest(unittest.TestCase):
