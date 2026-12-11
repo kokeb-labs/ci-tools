@@ -23,7 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Screenshots of the built site at phone and desktop widths (CI quality job, or locally).
-screenshots = ["playwright==1.65.2"]
+screenshots = ["playwright==1.65.3"]
 # Only `kokeb-docs figkit font` (the embedded font subset of a figure) needs these; rendering never does.
 fonts = ["fonttools==4.65.0", "brotli==1.2.1"]
 
