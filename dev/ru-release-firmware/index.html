@@ -1441,7 +1441,7 @@
 <h1 id="ru-release-firmware">ru-release-firmware<a class="headerlink" href="#ru-release-firmware" title="Permanent link">&para;</a></h1>
 <p>Create a GitHub Release for a tag and attach the firmware that <code>ru-build</code> built and tested for the same commit,
 in public and private repositories.</p>
-<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/6351ef327beeef336f4c9932c10768531f02e41a/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a></p>
+<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/e78786cc3ab6492a68ab664f89ec3c5b7fe6cf33/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a></p>
 <p>It replaces <a href="../ru-release-with-artifacts/"><code>ru-release-with-artifacts</code></a>, with the same inputs and behaviour. The
 difference is one permission: its job asks for <code>actions: read</code> as well as <code>contents: write</code>, so it can find the
 tagged commit's CI run in a private repository.</p>
