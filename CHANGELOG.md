@@ -17,7 +17,7 @@ that heading.
 
 ### Added
 
-- `ru-handbook-check`: new kinds `software`, `robot` and `assets` (KB-REPO-028 to 030, ADR-0028, proposed): root folders `src/`, `tests/`, `docs/`,
+- `ru-handbook-check`: new kinds `software`, `robot` and `assets` (KB-REPO-028 to 031, ADR-0028, proposed; 031 checks that CAD and model files over 1 MiB are Git LFS objects): root folders `src/`, `tests/`, `docs/`,
   `examples/`, `tools/`, `packaging/`, `_config/`; known manifest files allowed; `src/` required. Draft, waits for the handbook ADR.
 - `ru-handbook-check`: the layout check now covers `kind: hal` (KB-REPO-010) and `kind: firmware`, a product
   (KB-REPO-011), as ADR-0026 defines them. A HAL has `firmware/{CMakeLists.txt, api/, lib/, boards/}` and the

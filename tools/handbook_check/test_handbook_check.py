@@ -100,7 +100,7 @@ APP_LINKS = ("firmware/hal-nefas",)
 
 def layout(repo: hc.Repo) -> list[tuple[str, str, str]]:
     """(severity, path, message) of the KB-REPO-010 and KB-REPO-011 findings."""
-    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028", "KB-REPO-029", "KB-REPO-030")]
+    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028", "KB-REPO-029", "KB-REPO-030", "KB-REPO-031")]
 
 
 class FirmwareLayoutTest(unittest.TestCase):
@@ -223,6 +223,23 @@ class RobotAndAssetsLayoutTest(unittest.TestCase):
 
     def test_assets_index_file_is_allowed(self):
         self.assertEqual(layout(run({**ASSETS, "robots.yaml": "\n"})), [])
+
+    def test_family_robot_layout_is_clean(self):
+        files = {**{k: v for k, v in ROBOT.items() if not k.startswith(("cad/", "models/", "bom/"))},
+                 "robots/eb1/cad/a.step": "\n", "robots/eb1/manifest.yaml": "\n", "common/p.step": "\n",
+                 "vendor/x/SOURCE.yaml": "\n"}
+        self.assertEqual(layout(run(files)), [])
+
+    def test_big_cad_file_must_be_lfs(self):
+        old = hc.LFS_MIN_BYTES
+        hc.LFS_MIN_BYTES = 50
+        try:
+            plain = {**ROBOT, "cad/big.step": "x" * 200}
+            self.assertEqual([p for s, p, _ in layout(run(plain)) if s == "error"], ["cad/big.step"])
+            lfs = {**plain, ".gitattributes": "*.step filter=lfs diff=lfs merge=lfs -text\n"}
+            self.assertEqual(layout(run(lfs)), [])
+        finally:
+            hc.LFS_MIN_BYTES = old
 
     def test_assets_needs_manifests(self):
         bad = {k: v for k, v in ASSETS.items() if not k.startswith("robots/")}
