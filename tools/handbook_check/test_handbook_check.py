@@ -72,6 +72,7 @@ def run(files: dict[str, str], today=LATER, links: tuple[str, ...] = ()) -> hc.R
     tracked = repo.tracked()
     repo.check_root_layout(tracked)
     repo.check_firmware_layout(tracked)
+    repo.check_software_layout(tracked)
     repo.check_driver_manifest()
     repo.check_cmake(tracked)
     repo.check_sources(tracked)
@@ -99,7 +100,7 @@ APP_LINKS = ("firmware/hal-nefas",)
 
 def layout(repo: hc.Repo) -> list[tuple[str, str, str]]:
     """(severity, path, message) of the KB-REPO-010 and KB-REPO-011 findings."""
-    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011")]
+    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028")]
 
 
 class FirmwareLayoutTest(unittest.TestCase):
@@ -169,6 +170,32 @@ class FirmwareLayoutTest(unittest.TestCase):
     def test_other_kinds_are_not_checked(self):
         files = {**HAL, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: library\n', "api/x.hpp": "\n"}
         self.assertEqual(layout(run(files)), [])
+
+
+SOFT = {"README.md": "# x\n", "LICENSE": "MIT\n", "CHANGELOG.md": "# Changelog\n", ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: software\n', "AGENTS.md": "x\n",
+        "pyproject.toml": "[project]\n", "src/pkg/a.py": "\n", "tests/t.py": "\n", "docs/d.md": "\n",
+        "packaging/p.ps1": "\n", "_config/c.toml": "\n"}
+
+
+class SoftwareLayoutTest(unittest.TestCase):
+    def test_good_software_layout_is_clean(self):
+        self.assertEqual(layout(run(SOFT)), [])
+
+    def test_software_refuses_language_folders_and_stray_files_at_the_root(self):
+        bad = {**SOFT, "solidworks/a.cs": "\n", "robot_export/b.py": "\n", "notes.txt": "\n", "App.sln": "\n"}
+        self.assertEqual(sorted(p for s, p, _ in layout(run(bad)) if s == "error"),
+                         ["notes.txt", "robot_export", "solidworks"])
+
+    def test_software_needs_src(self):
+        bad = {k: v for k, v in SOFT.items() if not k.startswith("src/")}
+        self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["src"])
+
+    def test_software_layout_warns_before_its_date(self):
+        bad = {**SOFT, "solidworks/a.cs": "\n"}
+        self.assertEqual([s for s, _, _ in layout(run(bad, today=TODAY))], ["warning"])
+
+    def test_other_kinds_are_not_checked_for_the_software_layout(self):
+        self.assertEqual(layout(run({**SOFT, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: tooling\n'})), [])
 
 
 class HandbookCheckTest(unittest.TestCase):

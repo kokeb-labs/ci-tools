@@ -4,7 +4,7 @@
 The repository declares what it is in `.kokeb/handbook.yml`:
 
     handbook: "1.0"      # the handbook release it follows
-    kind: driver         # driver | library | hal | firmware (a product) | tooling | docs | template
+    kind: driver         # driver | library | hal | firmware (a product) | software | tooling | docs | template
     level: high          # standard | high | safety
     waivers:             # optional
       - rule: KB-DOC-004
@@ -37,7 +37,7 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 HANDBOOK_URL = "https://kokeb-labs.github.io/handbook/rules"
-KINDS = ("driver", "library", "hal", "firmware", "tooling", "docs", "template")
+KINDS = ("driver", "library", "hal", "firmware", "software", "tooling", "docs", "template")
 LEVELS = ("standard", "high", "safety")
 TARGET_KINDS = {"driver", "library", "hal", "firmware", "template"}  # code that runs on a microcontroller
 
@@ -63,6 +63,14 @@ APP_ROOT_FILES = FW_COMMON_FILES | {"version_lock.txt"}
 MOVED = {"api": "firmware/api/", "lib": "firmware/lib/", "boards": "firmware/boards/", "app": "firmware/app/",
          "images": "firmware/images/", "variants": "firmware/variants/", "deps": "firmware/<hal-repo>/",
          "hal": "firmware/<hal-repo>/", "platform": "firmware/images/<image>/", "main": "firmware/app/"}
+# ADR-0028: what the root of a software repository (KB-REPO-028) may hold. A manifest or lock file the language
+# insists on may sit at the root when AGENTS.md names it (KB-REPO-005), so only known names are accepted here.
+SW_ROOT_FILES = {"README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitmodules",
+                 ".gitattributes", "pyproject.toml", "uv.lock", "requirements.txt", "requirements-tested.txt", "package.json",
+                 "package-lock.json", "pnpm-lock.yaml", "Cargo.toml", "Cargo.lock", "VERSION", "CMakeLists.txt",
+                 "Directory.Build.props", "Directory.Packages.props", "global.json", "nuget.config"}
+SW_ROOT_DIRS = {".github", ".claude", ".kokeb", "src", "tests", "docs", "examples", "tools", "packaging", "_config"}
+SW_ROOT_SUFFIXES = (".sln", ".slnx")
 BUSES = {"spi", "i2c", "uart", "adc", "pio", "gpio", "can", "canopen", "modbus", "onewire", "none"}
 SOURCE_SUFFIXES = {".h", ".hpp", ".hh", ".ipp", ".inl", ".c", ".cc", ".cpp", ".cxx"}
 
@@ -198,6 +206,26 @@ class Repo:
             elif not is_dir and name not in ROOT_FILES:
                 self.add("KB-REPO-005", "repo-layout",
                          f"{name} is not an allowed root file (tool configuration goes in _config/)", name)
+
+    def check_software_layout(self, files: list[str]) -> None:
+        """ADR-0028: a software repository (KB-REPO-028) keeps shipped code in src/ and lists what else may sit at the root."""
+        if self.kind != "software":
+            return
+        rule, check = "KB-REPO-028", "repo-layout"
+        entries: dict[str, bool] = {}
+        for f in files:
+            top, sep, _ = f.partition("/")
+            entries[top] = entries.get(top, False) or bool(sep)
+        for name, is_dir in sorted(entries.items()):
+            if (self.root / name).is_symlink():
+                self.add(rule, check, f"{name}: a symlink at the root", name)
+            elif is_dir and name not in SW_ROOT_DIRS:
+                self.add(rule, check, f"{name}/ is not an allowed root folder: move it under src/ (shipped code), tests/, tools/ "
+                         "(scripts), packaging/ (installer) or _config/ (tool configuration)", name)
+            elif not is_dir and name not in SW_ROOT_FILES and not name.endswith(SW_ROOT_SUFFIXES):
+                self.add(rule, check, f"{name} is not an allowed root file (tool configuration goes in _config/)", name)
+        if not any(f.startswith("src/") for f in files):
+            self.add(rule, check, "src/ is missing: everything shipped lives there", "src")
 
     def check_firmware_layout(self, files: list[str]) -> None:
         """ADR-0026: a HAL (KB-REPO-010) or a product (KB-REPO-011) keeps every compiled line in firmware/."""
@@ -496,6 +524,7 @@ def main() -> int:
     files = repo.tracked()
     repo.check_root_layout(files)
     repo.check_firmware_layout(files)
+    repo.check_software_layout(files)
     repo.check_driver_manifest()
     repo.check_cmake(files)
     repo.check_sources(files)

@@ -5037,6 +5037,17 @@
    ],
    "status": "active",
    "title": "At safety level, mutation testing checks that the tests check something"
+  },
+  "KB-REPO-028": {
+   "area": "repo",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "software"
+   ],
+   "status": "proposed",
+   "title": "A software repository has the software layout"
   }
  },
  "source": "kokeb-labs/handbook rules, exported by checks/handbook.py"
