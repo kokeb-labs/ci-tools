@@ -100,7 +100,7 @@ APP_LINKS = ("firmware/hal-nefas",)
 
 def layout(repo: hc.Repo) -> list[tuple[str, str, str]]:
     """(severity, path, message) of the KB-REPO-010 and KB-REPO-011 findings."""
-    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028")]
+    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028", "KB-REPO-029", "KB-REPO-030")]
 
 
 class FirmwareLayoutTest(unittest.TestCase):
@@ -196,6 +196,39 @@ class SoftwareLayoutTest(unittest.TestCase):
 
     def test_other_kinds_are_not_checked_for_the_software_layout(self):
         self.assertEqual(layout(run({**SOFT, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: tooling\n'})), [])
+
+
+def decl(kind: str) -> str:
+    return f'---\nhandbook: "1.0"\nkind: {kind}\n'
+
+
+ROBOT = {"README.md": "# x\n", "LICENSE": "MIT\n", "CHANGELOG.md": "# Changelog\n", ".kokeb/handbook.yml": decl("robot"),
+         "cad/a.step": "\n", "models/r/robot.urdf": "\n", "bom/b.csv": "\n", "docs/d.md": "\n", "src/s.py": "\n"}
+ASSETS = {"README.md": "# x\n", "LICENSE": "MIT\n", "CHANGELOG.md": "# Changelog\n", ".kokeb/handbook.yml": decl("assets"),
+          ".gitattributes": "*.stl filter=lfs\n", "robots/eb1/manifest.yaml": "\n", "docs/d.md": "\n"}
+
+
+class RobotAndAssetsLayoutTest(unittest.TestCase):
+    def test_good_layouts_are_clean(self):
+        self.assertEqual(layout(run(ROBOT)), [])
+        self.assertEqual(layout(run(ASSETS)), [])
+
+    def test_robot_refuses_stray_folders_and_needs_a_design(self):
+        bad = {**{k: v for k, v in ROBOT.items() if not k.startswith(("cad/", "models/"))}, "scripts/a.py": "\n"}
+        self.assertEqual(sorted(p for s, p, _ in layout(run(bad)) if s == "error"), ["cad", "scripts"])
+
+    def test_assets_needs_manifests(self):
+        bad = {k: v for k, v in ASSETS.items() if not k.startswith("robots/")}
+        self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["robots"])
+
+    def test_assets_refuses_a_big_file(self):
+        old = hc.ASSETS_MAX_BYTES
+        hc.ASSETS_MAX_BYTES = 10
+        try:
+            bad = {**ASSETS, "robots/eb1/big.stl": "x" * 100}
+            self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["robots/eb1/big.stl"])
+        finally:
+            hc.ASSETS_MAX_BYTES = old
 
 
 class HandbookCheckTest(unittest.TestCase):
