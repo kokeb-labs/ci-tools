@@ -15,6 +15,15 @@ that heading.
 
 ## [Unreleased]
 
+### Added
+
+- `ru-handbook-check`: the layout check now covers `kind: hal` (KB-REPO-010) and `kind: firmware`, a product
+  (KB-REPO-011), as ADR-0026 defines them. A HAL has `firmware/{CMakeLists.txt, api/, lib/, boards/}` and the
+  submodule `firmware/kb-core`; a product has `firmware/{CMakeLists.txt, app/, images/, variants/}` and the HAL
+  as a submodule `firmware/<hal-repo>/`, no `kb-core` of its own and no `deps/`. Neither root may hold the old
+  top-level source folders. A HAL whose `firmware/` holds only `boards/` passes with a warning. Both rules are
+  still `proposed`: findings are warnings until 2027-03-01. Drivers, libraries and templates are unchanged.
+
 ## [1.31.0] - 2026-12-10
 
 ### Added
