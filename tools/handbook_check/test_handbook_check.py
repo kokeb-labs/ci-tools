@@ -217,6 +217,13 @@ class RobotAndAssetsLayoutTest(unittest.TestCase):
         bad = {**{k: v for k, v in ROBOT.items() if not k.startswith(("cad/", "models/"))}, "scripts/a.py": "\n"}
         self.assertEqual(sorted(p for s, p, _ in layout(run(bad)) if s == "error"), ["cad", "scripts"])
 
+    def test_paths_with_spaces_are_one_path(self):
+        files = {**ROBOT, "cad/My Part.step": "\n"}
+        self.assertEqual(layout(run(files)), [])
+
+    def test_assets_index_file_is_allowed(self):
+        self.assertEqual(layout(run({**ASSETS, "robots.yaml": "\n"})), [])
+
     def test_assets_needs_manifests(self):
         bad = {k: v for k, v in ASSETS.items() if not k.startswith("robots/")}
         self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["robots"])

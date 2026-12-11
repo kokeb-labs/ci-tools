@@ -72,7 +72,7 @@ SW_ROOT_FILES = {"README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md
 SW_ROOT_DIRS = {".github", ".claude", ".kokeb", "src", "tests", "docs", "examples", "tools", "packaging", "_config"}
 SW_ROOT_SUFFIXES = (".sln", ".slnx")
 # ADR-0028: the robot (KB-REPO-029) and assets (KB-REPO-030) kinds.
-HW_COMMON_FILES = {"README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitmodules",
+HW_COMMON_FILES = {"robots.yaml", "robots.yml", "robots.json", "README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitmodules",
                    ".gitattributes"}
 HW_COMMON_DIRS = {".github", ".claude", ".kokeb", "docs", "tests", "tools", "_config"}
 ROBOT_ROOT_DIRS = HW_COMMON_DIRS | {"cad", "models", "electronics", "bom", "src"}
@@ -105,9 +105,9 @@ class Repo:
 
     # -- helpers -----------------------------------------------------------------------------------------------
     def tracked(self) -> list[str]:
-        r = subprocess.run(["git", "-C", str(self.root), "ls-files"], capture_output=True, text=True)
+        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z"], capture_output=True, text=True)
         if r.returncode == 0:
-            return r.stdout.split()
+            return [f for f in r.stdout.split("\0") if f]
         return [str(p.relative_to(self.root)) for p in self.root.rglob("*") if p.is_file() and ".git" not in p.parts]
 
     def applies(self, rule_id: str) -> bool:
