@@ -247,10 +247,29 @@ class Repo:
         if self.kind == "assets":
             if not any(f.startswith("robots/") and f.endswith("/manifest.yaml") for f in files):
                 self.add(rule, check, "robots/<id>/manifest.yaml is missing: an assets repository lists its robots", "robots")
-            for f in files:
-                p = self.root / f
-                if p.is_file() and not p.is_symlink() and p.stat().st_size > ASSETS_MAX_BYTES:
-                    self.add(rule, check, f"{f} is over 50 MB: use Git LFS or a release asset", f)
+            for f, size in self.blob_sizes(files).items():  # the stored blob: an LFS pointer is small, a plain file is not
+                if size > ASSETS_MAX_BYTES:
+                    self.add(rule, check, f"{f} is over 50 MB as a plain file: it must be an LFS object or a release asset", f)
+
+    def blob_sizes(self, files: list[str]) -> dict[str, int]:
+        """Size of each file's stored blob in the index (an LFS pointer counts as its few bytes)."""
+        want = set(files)
+        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-s", "-z"], capture_output=True, text=True)
+        by_sha: dict[str, list[str]] = {}
+        for rec in r.stdout.split("\0"):
+            if "\t" in rec:
+                meta, path = rec.split("\t", 1)
+                if path in want:
+                    by_sha.setdefault(meta.split()[1], []).append(path)
+        sizes: dict[str, int] = {}
+        if by_sha:
+            b = subprocess.run(["git", "-C", str(self.root), "cat-file", "--batch-check=%(objectname) %(objectsize)"],
+                               input="\n".join(by_sha) + "\n", capture_output=True, text=True)
+            for line in b.stdout.splitlines():
+                sha, _, size = line.partition(" ")
+                for path in by_sha.get(sha, []):
+                    sizes[path] = int(size) if size.isdigit() else 0
+        return sizes
 
     def check_lfs(self, files: list[str]) -> None:
         """KB-REPO-031: a CAD or model file over 1 MiB must be filtered through Git LFS (read from .gitattributes)."""
