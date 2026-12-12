@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-12
+
 ### Added
 
 - `ru-handbook-check`: new kinds `software`, `robot` and `assets` (KB-REPO-028 to 031, ADR-0028, proposed; 031 checks that CAD and model files over 1 MiB are Git LFS objects): root folders `src/`, `tests/`, `docs/`,
