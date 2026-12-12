@@ -4588,6 +4588,8 @@
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
+<li><code>ru-handbook-check</code>: new kinds <code>software</code>, <code>robot</code> and <code>assets</code> (KB-REPO-028 to 031, ADR-0028, proposed; 031 checks that CAD and model files over 1 MiB are Git LFS objects): root folders <code>src/</code>, <code>tests/</code>, <code>docs/</code>,
+  <code>examples/</code>, <code>tools/</code>, <code>packaging/</code>, <code>_config/</code>; known manifest files allowed; <code>src/</code> required. Draft, waits for the handbook ADR.</li>
 <li><code>ru-handbook-check</code>: the layout check now covers <code>kind: hal</code> (KB-REPO-010) and <code>kind: firmware</code>, a product
   (KB-REPO-011), as ADR-0026 defines them. A HAL has <code>firmware/{CMakeLists.txt, api/, lib/, boards/}</code> and the
   submodule <code>firmware/kb-core</code>; a product has <code>firmware/{CMakeLists.txt, app/, images/, variants/}</code> and the HAL
