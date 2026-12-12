@@ -72,6 +72,7 @@ def run(files: dict[str, str], today=LATER, links: tuple[str, ...] = ()) -> hc.R
     tracked = repo.tracked()
     repo.check_root_layout(tracked)
     repo.check_firmware_layout(tracked)
+    repo.check_software_layout(tracked)
     repo.check_driver_manifest()
     repo.check_cmake(tracked)
     repo.check_sources(tracked)
@@ -99,7 +100,7 @@ APP_LINKS = ("firmware/hal-nefas",)
 
 def layout(repo: hc.Repo) -> list[tuple[str, str, str]]:
     """(severity, path, message) of the KB-REPO-010 and KB-REPO-011 findings."""
-    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011")]
+    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028", "KB-REPO-029", "KB-REPO-030", "KB-REPO-031")]
 
 
 class FirmwareLayoutTest(unittest.TestCase):
@@ -169,6 +170,89 @@ class FirmwareLayoutTest(unittest.TestCase):
     def test_other_kinds_are_not_checked(self):
         files = {**HAL, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: library\n', "api/x.hpp": "\n"}
         self.assertEqual(layout(run(files)), [])
+
+
+SOFT = {"README.md": "# x\n", "LICENSE": "MIT\n", "CHANGELOG.md": "# Changelog\n", ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: software\n', "AGENTS.md": "x\n",
+        "pyproject.toml": "[project]\n", "src/pkg/a.py": "\n", "tests/t.py": "\n", "docs/d.md": "\n",
+        "packaging/p.ps1": "\n", "_config/c.toml": "\n"}
+
+
+class SoftwareLayoutTest(unittest.TestCase):
+    def test_good_software_layout_is_clean(self):
+        self.assertEqual(layout(run(SOFT)), [])
+
+    def test_software_refuses_language_folders_and_stray_files_at_the_root(self):
+        bad = {**SOFT, "solidworks/a.cs": "\n", "robot_export/b.py": "\n", "notes.txt": "\n", "App.sln": "\n"}
+        self.assertEqual(sorted(p for s, p, _ in layout(run(bad)) if s == "error"),
+                         ["notes.txt", "robot_export", "solidworks"])
+
+    def test_software_needs_src(self):
+        bad = {k: v for k, v in SOFT.items() if not k.startswith("src/")}
+        self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["src"])
+
+    def test_software_layout_warns_before_its_date(self):
+        bad = {**SOFT, "solidworks/a.cs": "\n"}
+        self.assertEqual([s for s, _, _ in layout(run(bad, today=TODAY))], ["warning"])
+
+    def test_other_kinds_are_not_checked_for_the_software_layout(self):
+        self.assertEqual(layout(run({**SOFT, ".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: tooling\n'})), [])
+
+
+def decl(kind: str) -> str:
+    return f'---\nhandbook: "1.0"\nkind: {kind}\n'
+
+
+ROBOT = {"README.md": "# x\n", "LICENSE": "MIT\n", "CHANGELOG.md": "# Changelog\n", ".kokeb/handbook.yml": decl("robot"),
+         "cad/a.step": "\n", "models/r/robot.urdf": "\n", "bom/b.csv": "\n", "docs/d.md": "\n", "src/s.py": "\n"}
+ASSETS = {"README.md": "# x\n", "LICENSE": "MIT\n", "CHANGELOG.md": "# Changelog\n", ".kokeb/handbook.yml": decl("assets"),
+          ".gitattributes": "*.stl filter=lfs\n", "robots/eb1/manifest.yaml": "\n", "docs/d.md": "\n"}
+
+
+class RobotAndAssetsLayoutTest(unittest.TestCase):
+    def test_good_layouts_are_clean(self):
+        self.assertEqual(layout(run(ROBOT)), [])
+        self.assertEqual(layout(run(ASSETS)), [])
+
+    def test_robot_refuses_stray_folders_and_needs_a_design(self):
+        bad = {**{k: v for k, v in ROBOT.items() if not k.startswith(("cad/", "models/"))}, "scripts/a.py": "\n"}
+        self.assertEqual(sorted(p for s, p, _ in layout(run(bad)) if s == "error"), ["cad", "scripts"])
+
+    def test_paths_with_spaces_are_one_path(self):
+        files = {**ROBOT, "cad/My Part.step": "\n"}
+        self.assertEqual(layout(run(files)), [])
+
+    def test_assets_index_file_is_allowed(self):
+        self.assertEqual(layout(run({**ASSETS, "robots.yaml": "\n"})), [])
+
+    def test_family_robot_layout_is_clean(self):
+        files = {**{k: v for k, v in ROBOT.items() if not k.startswith(("cad/", "models/", "bom/"))},
+                 "robots/eb1/cad/a.step": "\n", "robots/eb1/manifest.yaml": "\n", "common/p.step": "\n",
+                 "vendor/x/SOURCE.yaml": "\n"}
+        self.assertEqual(layout(run(files)), [])
+
+    def test_big_cad_file_must_be_lfs(self):
+        old = hc.LFS_MIN_BYTES
+        hc.LFS_MIN_BYTES = 50
+        try:
+            plain = {**ROBOT, "cad/big.step": "x" * 200}
+            self.assertEqual([p for s, p, _ in layout(run(plain)) if s == "error"], ["cad/big.step"])
+            lfs = {**plain, ".gitattributes": "*.step filter=lfs diff=lfs merge=lfs -text\n"}
+            self.assertEqual(layout(run(lfs)), [])
+        finally:
+            hc.LFS_MIN_BYTES = old
+
+    def test_assets_needs_manifests(self):
+        bad = {k: v for k, v in ASSETS.items() if not k.startswith("robots/")}
+        self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["robots"])
+
+    def test_assets_refuses_a_big_file(self):
+        old = hc.ASSETS_MAX_BYTES
+        hc.ASSETS_MAX_BYTES = 60
+        try:
+            bad = {**ASSETS, "robots/eb1/big.stl": "x" * 100}
+            self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["robots/eb1/big.stl"])
+        finally:
+            hc.ASSETS_MAX_BYTES = old
 
 
 class HandbookCheckTest(unittest.TestCase):

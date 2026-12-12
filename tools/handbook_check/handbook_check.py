@@ -4,7 +4,7 @@
 The repository declares what it is in `.kokeb/handbook.yml`:
 
     handbook: "1.0"      # the handbook release it follows
-    kind: driver         # driver | library | hal | firmware (a product) | tooling | docs | template
+    kind: driver         # driver | library | hal | firmware (a product) | software | tooling | docs | template
     level: high          # standard | high | safety
     waivers:             # optional
       - rule: KB-DOC-004
@@ -37,7 +37,7 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 HANDBOOK_URL = "https://kokeb-labs.github.io/handbook/rules"
-KINDS = ("driver", "library", "hal", "firmware", "tooling", "docs", "template")
+KINDS = ("driver", "library", "hal", "firmware", "software", "robot", "assets", "tooling", "docs", "template")
 LEVELS = ("standard", "high", "safety")
 TARGET_KINDS = {"driver", "library", "hal", "firmware", "template"}  # code that runs on a microcontroller
 
@@ -63,6 +63,25 @@ APP_ROOT_FILES = FW_COMMON_FILES | {"version_lock.txt"}
 MOVED = {"api": "firmware/api/", "lib": "firmware/lib/", "boards": "firmware/boards/", "app": "firmware/app/",
          "images": "firmware/images/", "variants": "firmware/variants/", "deps": "firmware/<hal-repo>/",
          "hal": "firmware/<hal-repo>/", "platform": "firmware/images/<image>/", "main": "firmware/app/"}
+# ADR-0028: what the root of a software repository (KB-REPO-028) may hold. A manifest or lock file the language
+# insists on may sit at the root when AGENTS.md names it (KB-REPO-005), so only known names are accepted here.
+SW_ROOT_FILES = {"README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitmodules",
+                 ".gitattributes", "pyproject.toml", "uv.lock", "requirements.txt", "requirements-tested.txt", "package.json",
+                 "package-lock.json", "pnpm-lock.yaml", "Cargo.toml", "Cargo.lock", "VERSION", "CMakeLists.txt",
+                 "Directory.Build.props", "Directory.Packages.props", "global.json", "nuget.config"}
+SW_ROOT_DIRS = {".github", ".claude", ".kokeb", "src", "tests", "docs", "examples", "tools", "packaging", "_config"}
+SW_ROOT_SUFFIXES = (".sln", ".slnx")
+# ADR-0028: the robot (KB-REPO-029) and assets (KB-REPO-030) kinds.
+HW_COMMON_FILES = {"robots.yaml", "robots.yml", "robots.json", "README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitmodules",
+                   ".gitattributes"}
+HW_COMMON_DIRS = {".github", ".claude", ".kokeb", "docs", "tests", "tools", "_config"}
+ROBOT_ROOT_DIRS = HW_COMMON_DIRS | {"cad", "models", "electronics", "bom", "src", "robots", "common", "vendor"}
+ASSETS_ROOT_DIRS = HW_COMMON_DIRS | {"robots"}
+ASSETS_MAX_BYTES = 50 * 1024 * 1024
+# KB-REPO-031: CAD and model types that, above LFS_MIN_BYTES, must be Git LFS objects.
+LFS_SUFFIXES = (".stl", ".step", ".stp", ".sldprt", ".sldasm", ".slddrw", ".3mf", ".glb", ".usd", ".usda", ".usdc", ".usdz",
+                ".obj", ".fbx", ".dae", ".iges", ".igs", ".f3d", ".x_t", ".plasticity")
+LFS_MIN_BYTES = 1024 * 1024
 BUSES = {"spi", "i2c", "uart", "adc", "pio", "gpio", "can", "canopen", "modbus", "onewire", "none"}
 SOURCE_SUFFIXES = {".h", ".hpp", ".hh", ".ipp", ".inl", ".c", ".cc", ".cpp", ".cxx"}
 
@@ -90,9 +109,9 @@ class Repo:
 
     # -- helpers -----------------------------------------------------------------------------------------------
     def tracked(self) -> list[str]:
-        r = subprocess.run(["git", "-C", str(self.root), "ls-files"], capture_output=True, text=True)
+        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z"], capture_output=True, text=True)
         if r.returncode == 0:
-            return r.stdout.split()
+            return [f for f in r.stdout.split("\0") if f]
         return [str(p.relative_to(self.root)) for p in self.root.rglob("*") if p.is_file() and ".git" not in p.parts]
 
     def applies(self, rule_id: str) -> bool:
@@ -198,6 +217,93 @@ class Repo:
             elif not is_dir and name not in ROOT_FILES:
                 self.add("KB-REPO-005", "repo-layout",
                          f"{name} is not an allowed root file (tool configuration goes in _config/)", name)
+
+    def check_software_layout(self, files: list[str]) -> None:
+        """ADR-0028: software (KB-REPO-028), robot (KB-REPO-029) and assets (KB-REPO-030) repositories."""
+        if self.kind not in ("software", "robot", "assets"):
+            return
+        rule, check = {"software": "KB-REPO-028", "robot": "KB-REPO-029", "assets": "KB-REPO-030"}[self.kind], "repo-layout"
+        dirs = {"software": SW_ROOT_DIRS, "robot": ROBOT_ROOT_DIRS, "assets": ASSETS_ROOT_DIRS}[self.kind]
+        names = SW_ROOT_FILES if self.kind == "software" else HW_COMMON_FILES
+        entries: dict[str, bool] = {}
+        for f in files:
+            top, sep, _ = f.partition("/")
+            entries[top] = entries.get(top, False) or bool(sep)
+        for name, is_dir in sorted(entries.items()):
+            if (self.root / name).is_symlink():
+                self.add(rule, check, f"{name}: a symlink at the root", name)
+            elif is_dir and name not in dirs:
+                self.add(rule, check, f"{name}/ is not an allowed root folder for kind {self.kind}: allowed are "
+                         f"{', '.join(sorted(d for d in dirs if not d.startswith('.')))}", name)
+            elif not is_dir and name not in names and not (self.kind == "software" and name.endswith(SW_ROOT_SUFFIXES)):
+                self.add(rule, check, f"{name} is not an allowed root file (tool configuration goes in _config/)", name)
+        self.check_lfs(files)
+        if self.kind == "software" and not any(f.startswith("src/") for f in files):
+            self.add(rule, check, "src/ is missing: everything shipped lives there", "src")
+        if self.kind == "robot" and not any(f.startswith(("cad/", "models/")) or (f.startswith("robots/") and "/cad/" in f)
+                                            or (f.startswith("robots/") and "/models/" in f) for f in files):
+            self.add(rule, check, "cad/ or models/ (or robots/<id>/cad, robots/<id>/models) is missing: a robot "
+                     "repository holds its design", "cad")
+        if self.kind == "assets":
+            if not any(f.startswith("robots/") and f.endswith("/manifest.yaml") for f in files):
+                self.add(rule, check, "robots/<id>/manifest.yaml is missing: an assets repository lists its robots", "robots")
+            for f, size in self.blob_sizes(files).items():  # the stored blob: an LFS pointer is small, a plain file is not
+                if size > ASSETS_MAX_BYTES:
+                    self.add(rule, check, f"{f} is over 50 MB as a plain file: it must be an LFS object or a release asset", f)
+
+    def blob_sizes(self, files: list[str]) -> dict[str, int]:
+        """Size of each file's stored blob in the index (an LFS pointer counts as its few bytes)."""
+        want = set(files)
+        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-s", "-z"], capture_output=True, text=True)
+        by_sha: dict[str, list[str]] = {}
+        for rec in r.stdout.split("\0"):
+            if "\t" in rec:
+                meta, path = rec.split("\t", 1)
+                if path in want:
+                    by_sha.setdefault(meta.split()[1], []).append(path)
+        sizes: dict[str, int] = {}
+        if by_sha:
+            b = subprocess.run(["git", "-C", str(self.root), "cat-file", "--batch-check=%(objectname) %(objectsize)"],
+                               input="\n".join(by_sha) + "\n", capture_output=True, text=True)
+            for line in b.stdout.splitlines():
+                sha, _, size = line.partition(" ")
+                for path in by_sha.get(sha, []):
+                    sizes[path] = int(size) if size.isdigit() else 0
+        return sizes
+
+    def check_lfs(self, files: list[str]) -> None:
+        """KB-REPO-031: a CAD or model file over 1 MiB must be filtered through Git LFS (read from .gitattributes)."""
+        cand = [f for f in files if f.lower().endswith(LFS_SUFFIXES)]
+        if not cand:
+            return
+        sizes: dict[str, int] = {}
+        r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-s", "-z"], capture_output=True, text=True)
+        paths_by_sha: dict[str, list[str]] = {}
+        for rec in r.stdout.split("\0"):
+            if "\t" not in rec:
+                continue
+            meta, path = rec.split("\t", 1)
+            if path in cand:
+                paths_by_sha.setdefault(meta.split()[1], []).append(path)
+        if paths_by_sha:
+            b = subprocess.run(["git", "-C", str(self.root), "cat-file", "--batch-check=%(objectname) %(objectsize)"],
+                               input="\n".join(paths_by_sha) + "\n", capture_output=True, text=True)
+            for line in b.stdout.splitlines():
+                sha, _, size = line.partition(" ")
+                for path in paths_by_sha.get(sha, []):
+                    sizes[path] = int(size) if size.isdigit() else 0
+        big = [f for f in cand if sizes.get(f, 0) > LFS_MIN_BYTES]
+        if not big:
+            return
+        a = subprocess.run(["git", "-C", str(self.root), "check-attr", "-z", "--stdin", "filter"],
+                           input="\0".join(big) + "\0", capture_output=True, text=True)
+        parts = a.stdout.split("\0")
+        filt = {parts[i]: parts[i + 2] for i in range(0, len(parts) - 2, 3)}
+        rule = "KB-REPO-031"
+        for f in big:
+            if filt.get(f) != "lfs":
+                self.add(rule, "repo-layout", f"{f} is {sizes[f] // 1024 // 1024} MiB and not a Git LFS object "
+                         "(add its type to .gitattributes: `*.ext filter=lfs diff=lfs merge=lfs -text`)", f)
 
     def check_firmware_layout(self, files: list[str]) -> None:
         """ADR-0026: a HAL (KB-REPO-010) or a product (KB-REPO-011) keeps every compiled line in firmware/."""
@@ -496,6 +602,7 @@ def main() -> int:
     files = repo.tracked()
     repo.check_root_layout(files)
     repo.check_firmware_layout(files)
+    repo.check_software_layout(files)
     repo.check_driver_manifest()
     repo.check_cmake(files)
     repo.check_sources(files)

@@ -5037,6 +5037,52 @@
    ],
    "status": "active",
    "title": "At safety level, mutation testing checks that the tests check something"
+  },
+  "KB-REPO-028": {
+   "area": "repo",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "software"
+   ],
+   "status": "proposed",
+   "title": "A software repository has the software layout"
+  },
+  "KB-REPO-029": {
+   "area": "repo",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "robot"
+   ],
+   "status": "proposed",
+   "title": "A robot repository has the robot layout"
+  },
+  "KB-REPO-030": {
+   "area": "repo",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "assets"
+   ],
+   "status": "proposed",
+   "title": "An assets repository has the assets layout and no large plain files"
+  },
+  "KB-REPO-031": {
+   "area": "repo",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "software",
+    "robot",
+    "assets"
+   ],
+   "status": "proposed",
+   "title": "Binary CAD and model files are Git LFS objects"
   }
  },
  "source": "kokeb-labs/handbook rules, exported by checks/handbook.py"
