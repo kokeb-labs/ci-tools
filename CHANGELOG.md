@@ -15,6 +15,17 @@ that heading.
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-13
+
+### Changed
+
+- `dco` and `ru-repo-checks`: the sign-off is now asked only of outside contributors. A pull request author whose
+  GitHub association is `OWNER` or `MEMBER` needs no `Signed-off-by` on their own commits; commits by anyone else in
+  that pull request, and every commit of an outside contributor or outside collaborator, are checked as before.
+  New inputs `exempt_associations` (default `OWNER,MEMBER`) and `exempt_logins` (default empty), named
+  `dco_exempt_associations` and `dco_exempt_logins` in `ru-repo-checks`. `exempt_associations: ""` restores the
+  old rule that everyone signs off.
+
 ## [1.32.0] - 2026-12-12
 
 ### Added

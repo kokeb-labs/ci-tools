@@ -272,13 +272,16 @@ def _commit(sha: str, message: str, name: str = "Ada Lovelace", email: str = "ad
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class Dco(unittest.TestCase):
-    def run_dco(self, commits, event="pull_request", allow_bots="true", skip_merges="true", count=None):
+    def run_dco(self, commits, event="pull_request", allow_bots="true", skip_merges="true", count=None,
+                pr_login="ada", association="CONTRIBUTOR", exempt_associations="OWNER,MEMBER", exempt_logins=""):
         import json
         step = _workflow("dco.yml")["jobs"]["dco"]["steps"][0]
-        payload = {"pull_request": {"number": 1, "commits": len(commits) if count is None else count}}
+        payload = {"pull_request": {"number": 1, "commits": len(commits) if count is None else count,
+                                    "user": {"login": pr_login}, "author_association": association}}
         data = {"script": step["with"]["script"], "commits": commits, "event": event,
                 "payload": payload if event.startswith("pull_request") else {},
-                "env": {"ALLOW_BOTS": allow_bots, "SKIP_MERGE_COMMITS": skip_merges}}
+                "env": {"ALLOW_BOTS": allow_bots, "SKIP_MERGE_COMMITS": skip_merges,
+                        "EXEMPT_ASSOCIATIONS": exempt_associations, "EXEMPT_LOGINS": exempt_logins}}
         r = subprocess.run(["node", "-e", DCO_HARNESS], input=json.dumps(data), capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -329,6 +332,29 @@ class Dco(unittest.TestCase):
 
     def test_truncated_commit_list_fails(self):
         self.assertIn("250", self.run_dco([_commit("a", self.SIGNED)], count=300)["failed"])
+
+    def test_member_own_commits_need_no_sign_off(self):
+        self.assertIsNone(self.run_dco([_commit("a", "Fix it\n")], association="MEMBER")["failed"])
+        self.assertIsNone(self.run_dco([_commit("a", "Fix it\n")], association="OWNER")["failed"])
+
+    def test_outside_contributor_still_signs_off(self):
+        for association in ("CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE", "COLLABORATOR"):
+            self.assertIsNotNone(self.run_dco([_commit("a", "Fix it\n")], association=association)["failed"])
+
+    def test_someone_elses_commit_in_a_member_pull_request_still_signs_off(self):
+        other = _commit("b", "Their fix\n", name="Bob", email="bob@example.org", login="bob")
+        out = self.run_dco([_commit("a", "Fix it\n"), other], association="MEMBER")
+        self.assertIn("1 of 1", out["failed"])
+        self.assertIn("Their fix", out["errors"][0])
+
+    def test_empty_exempt_associations_means_everyone_signs_off(self):
+        out = self.run_dco([_commit("a", "Fix it\n")], association="MEMBER", exempt_associations="")
+        self.assertIsNotNone(out["failed"])
+
+    def test_exempt_login_needs_no_membership(self):
+        commit = _commit("a", "Fix it\n", login="Kokeb-Machine")
+        self.assertIsNone(self.run_dco([commit], pr_login="kokeb-machine", exempt_logins="kokeb-machine")["failed"])
+        self.assertIsNotNone(self.run_dco([commit], pr_login="kokeb-machine")["failed"])
 
 
 MIT = """MIT License
