@@ -1381,6 +1381,13 @@ repository asks of its contributors. It reads the pull request's commits through
 <ol>
 <li>Lists the commits of the pull request (up to 250, the API's limit; a longer pull request fails with a message).</li>
 <li>Skips merge commits (<code>skip_merge_commits</code>) and commits whose GitHub author is a bot (<code>allow_bots</code>).</li>
+<li>Skips the pull request author's own commits when GitHub gives that author an association in
+   <code>exempt_associations</code> (by default <code>OWNER</code> and <code>MEMBER</code>: the organisation's own people) or their login is in
+   <code>exempt_logins</code> (by default the maintainer, <code>N3b3x</code>). GitHub reports a member whose membership is private as
+   <code>CONTRIBUTOR</code>, so a login list is the reliable way to name the maintainers. The association and the login come
+   from GitHub, not from the commits. Commits by anyone else in that pull request, and every commit of an outside
+   contributor (including an outside <code>COLLABORATOR</code>), still need a sign-off. Set both inputs to <code>""</code> to make
+   everyone sign off.</li>
 <li>Accepts a commit when one of its <code>Signed-off-by: Name &lt;email&gt;</code> trailers has the author's name and email,
    compared without case and with runs of spaces collapsed.</li>
 <li>Fails with one error per commit and a table in the job summary: the commit, its subject, and the sign-off it
@@ -1443,6 +1450,18 @@ part of the one required check.</p>
 <td>boolean</td>
 <td><code>true</code></td>
 <td>Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own.</td>
+</tr>
+<tr>
+<td><code>exempt_associations</code></td>
+<td>string</td>
+<td><code>OWNER,MEMBER</code></td>
+<td>Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off.</td>
+</tr>
+<tr>
+<td><code>exempt_logins</code></td>
+<td>string</td>
+<td><code>N3b3x</code></td>
+<td>GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too.</td>
 </tr>
 </tbody>
 </table>

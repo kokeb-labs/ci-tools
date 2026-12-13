@@ -1492,6 +1492,18 @@ to the caller's repository, its pull requests, its caches or its releases.</p>
 <td>Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own.</td>
 </tr>
 <tr>
+<td><code>dco_exempt_associations</code></td>
+<td>string</td>
+<td><code>OWNER,MEMBER</code></td>
+<td>Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off.</td>
+</tr>
+<tr>
+<td><code>dco_exempt_logins</code></td>
+<td>string</td>
+<td><code>N3b3x</code></td>
+<td>GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too.</td>
+</tr>
+<tr>
 <td><code>run_org_standard</code></td>
 <td>boolean</td>
 <td><code>true</code></td>
