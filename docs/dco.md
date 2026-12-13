@@ -12,9 +12,11 @@ repository asks of its contributors. It reads the pull request's commits through
 2. Skips merge commits (`skip_merge_commits`) and commits whose GitHub author is a bot (`allow_bots`).
 3. Skips the pull request author's own commits when GitHub gives that author an association in
    `exempt_associations` (by default `OWNER` and `MEMBER`: the organisation's own people) or their login is in
-   `exempt_logins`. The association comes from GitHub, not from the commits. Commits by anyone else in that pull
-   request, and every commit of an outside contributor (including an outside `COLLABORATOR`), still need a
-   sign-off. Set `exempt_associations: ""` to make everyone sign off.
+   `exempt_logins` (by default the maintainer, `N3b3x`). GitHub reports a member whose membership is private as
+   `CONTRIBUTOR`, so a login list is the reliable way to name the maintainers. The association and the login come
+   from GitHub, not from the commits. Commits by anyone else in that pull request, and every commit of an outside
+   contributor (including an outside `COLLABORATOR`), still need a sign-off. Set both inputs to `""` to make
+   everyone sign off.
 4. Accepts a commit when one of its `Signed-off-by: Name <email>` trailers has the author's name and email,
    compared without case and with runs of spaces collapsed.
 5. Fails with one error per commit and a table in the job summary: the commit, its subject, and the sign-off it
@@ -55,7 +57,7 @@ part of the one required check.
 | `allow_bots` | boolean | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
 | `skip_merge_commits` | boolean | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
 | `exempt_associations` | string | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
-| `exempt_logins` | string | empty | GitHub logins whose pull requests are treated like an exempt association (for example a machine user that is not an organisation member), separated by commas or spaces. |
+| `exempt_logins` | string | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |
 <!-- /generated -->
 
 ## When it fails

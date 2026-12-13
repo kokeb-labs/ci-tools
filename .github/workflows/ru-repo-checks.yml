@@ -58,11 +58,12 @@ on:
         default: "OWNER,MEMBER"
       dco_exempt_logins:
         description: >-
-          GitHub logins whose pull requests are treated like an exempt association (for example a machine user that
-          is not an organisation member), separated by commas or spaces.
+          GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces.
+          GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's
+          maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too.
         type: string
         required: false
-        default: ""
+        default: "N3b3x"
       run_org_standard:
         description: "Run the organisation-standard check (required root files, MIT licence)"
         type: boolean

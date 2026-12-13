@@ -1009,7 +1009,7 @@ jobs:
 | `dco_allow_bots` | boolean | no | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
 | `dco_skip_merge_commits` | boolean | no | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
 | `dco_exempt_associations` | string | no | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
-| `dco_exempt_logins` | string | no | `""` | GitHub logins whose pull requests are treated like an exempt association (for example a machine user that is not an organisation member), separated by commas or spaces. |
+| `dco_exempt_logins` | string | no | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |
 | `run_org_standard` | boolean | no | `true` | Run the organisation-standard check (required root files, MIT licence) |
 | `org_standard_extra_files` | string | no | `""` | More files that must exist, as paths relative to the repository root separated by spaces or newlines (for example `SECURITY.md docs/index.md`). The organisation's own list is always checked. |
 | `run_markdown_lint` | boolean | no | `true` | Run markdownlint-cli2 |
@@ -1064,7 +1064,7 @@ jobs:
 | `allow_bots` | boolean | no | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
 | `skip_merge_commits` | boolean | no | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
 | `exempt_associations` | string | no | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
-| `exempt_logins` | string | no | `""` | GitHub logins whose pull requests are treated like an exempt association (for example a machine user that is not an organisation member), separated by commas or spaces. |
+| `exempt_logins` | string | no | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |
 <!-- inputs:dco.yml:end -->
 
 ### org-standard-check

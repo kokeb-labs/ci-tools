@@ -273,7 +273,7 @@ def _commit(sha: str, message: str, name: str = "Ada Lovelace", email: str = "ad
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class Dco(unittest.TestCase):
     def run_dco(self, commits, event="pull_request", allow_bots="true", skip_merges="true", count=None,
-                pr_login="ada", association="CONTRIBUTOR", exempt_associations="OWNER,MEMBER", exempt_logins=""):
+                pr_login="ada", association="CONTRIBUTOR", exempt_associations="OWNER,MEMBER", exempt_logins="N3b3x"):
         import json
         step = _workflow("dco.yml")["jobs"]["dco"]["steps"][0]
         payload = {"pull_request": {"number": 1, "commits": len(commits) if count is None else count,
@@ -350,6 +350,10 @@ class Dco(unittest.TestCase):
     def test_empty_exempt_associations_means_everyone_signs_off(self):
         out = self.run_dco([_commit("a", "Fix it\n")], association="MEMBER", exempt_associations="")
         self.assertIsNotNone(out["failed"])
+
+    def test_default_maintainer_login_is_exempt_even_as_contributor(self):
+        commit = _commit("a", "Fix it\n", login="N3b3x")
+        self.assertIsNone(self.run_dco([commit], pr_login="N3b3x", association="CONTRIBUTOR")["failed"])
 
     def test_exempt_login_needs_no_membership(self):
         commit = _commit("a", "Fix it\n", login="Kokeb-Machine")
