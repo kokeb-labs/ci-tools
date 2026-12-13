@@ -70,6 +70,8 @@ to the caller's repository, its pull requests, its caches or its releases.
 | `run_dco` | boolean | `true` | Run the DCO sign-off check (pull requests; on other events it passes with nothing to check) |
 | `dco_allow_bots` | boolean | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
 | `dco_skip_merge_commits` | boolean | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
+| `dco_exempt_associations` | string | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
+| `dco_exempt_logins` | string | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |
 | `run_org_standard` | boolean | `true` | Run the organisation-standard check (required root files, MIT licence) |
 | `org_standard_extra_files` | string | empty | More files that must exist, as paths relative to the repository root separated by spaces or newlines (for example `SECURITY.md docs/index.md`). The organisation's own list is always checked. |
 | `run_markdown_lint` | boolean | `true` | Run markdownlint-cli2 |

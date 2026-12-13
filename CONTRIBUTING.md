@@ -52,10 +52,12 @@ This project follows the [Contributor Covenant Code of Conduct](https://www.cont
 
 ### Sign-off (DCO)
 
-Every commit carries a `Signed-off-by:` line with your name and email, certifying the
-[Developer Certificate of Origin](https://developercertificate.org/). `git commit -s` adds it. Pull requests run
-[`dco.yml`](.github/workflows/dco.yml), which fails when a commit's sign-off does not match its author. To fix a
-branch, run `git rebase --signoff <base>` and force-push it.
+If you contribute from outside the Kokeb Labs organisation, every commit carries a `Signed-off-by:` line with your
+name and email, certifying the [Developer Certificate of Origin](https://developercertificate.org/).
+`git commit -s` adds it. Pull requests run [`dco.yml`](.github/workflows/dco.yml), which fails when a commit's
+sign-off does not match its author. To fix a branch, run `git rebase --signoff <base>` and force-push it.
+Owners and members of the organisation need no sign-off on their own commits; a commit by anyone else in their pull
+request still does.
 
 ## Types of Contributions
 

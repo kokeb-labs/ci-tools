@@ -48,6 +48,22 @@ on:
         type: boolean
         required: false
         default: true
+      dco_exempt_associations:
+        description: >-
+          Pull request authors whose association with the repository (GitHub's author_association, such as OWNER,
+          MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty:
+          everyone signs off. Commits by anyone else in the same pull request still need a sign-off.
+        type: string
+        required: false
+        default: "OWNER,MEMBER"
+      dco_exempt_logins:
+        description: >-
+          GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces.
+          GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's
+          maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too.
+        type: string
+        required: false
+        default: "N3b3x"
       run_org_standard:
         description: "Run the organisation-standard check (required root files, MIT licence)"
         type: boolean
@@ -238,6 +254,8 @@ jobs:
         env:
           ALLOW_BOTS: ${{ inputs.dco_allow_bots }}
           SKIP_MERGE_COMMITS: ${{ inputs.dco_skip_merge_commits }}
+          EXEMPT_ASSOCIATIONS: ${{ inputs.dco_exempt_associations }}
+          EXEMPT_LOGINS: ${{ inputs.dco_exempt_logins }}
         with:
           script: |
             // Every commit needs a Signed-off-by trailer naming its author (name and email, case-insensitive).
@@ -250,6 +268,19 @@ jobs:
             const skipMerges = process.env.SKIP_MERGE_COMMITS === "true";
             const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
             const SIGNOFF = /^\s*Signed-off-by:\s*(.+?)\s*<([^<>\s]+)>\s*$/gim;
+            // The organisation's own people (and listed logins) need no sign-off on their own commits; outside
+            // contributors do. The association comes from GitHub, not from the commits, so a commit cannot claim it.
+            const words = (s) => String(s || "").split(/[\s,]+/).filter(Boolean);
+            const exemptAssociations = new Set(words(process.env.EXEMPT_ASSOCIATIONS).map((w) => w.toUpperCase()));
+            const exemptLogins = new Set(words(process.env.EXEMPT_LOGINS).map((w) => w.toLowerCase()));
+            const prLogin = String((pr.user && pr.user.login) || "").toLowerCase();
+            const association = String(pr.author_association || "").toUpperCase();
+            const prExempt = prLogin !== "" &&
+              (exemptAssociations.has(association) || exemptLogins.has(prLogin));
+            if (prExempt) {
+              core.info(`DCO: pull request author ${prLogin} (${association}) is exempt; ` +
+                        "their own commits need no sign-off, anyone else's still do");
+            }
 
             const commits = await github.paginate(github.rest.pulls.listCommits, {
               owner: context.repo.owner,
@@ -275,6 +306,10 @@ jobs:
               const user = c.author || {};
               if (allowBots && (user.type === "Bot" || /\[bot\]$/.test(user.login || ""))) {
                 core.info(`${sha} bot author ${user.login}: skipped`);
+                continue;
+              }
+              if (prExempt && String(user.login || "").toLowerCase() === prLogin) {
+                core.info(`${sha} by the exempt pull request author: skipped`);
                 continue;
               }
               checked += 1;
