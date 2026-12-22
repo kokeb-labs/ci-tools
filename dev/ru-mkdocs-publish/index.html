@@ -76,7 +76,7 @@
 
 
     
-  <link rel="stylesheet" href="../assets/kokeb/kokeb.css">
+  <link rel="stylesheet" href="../assets/kokeb/kokeb.css"><link rel="stylesheet" href="../assets/kokeb/kb-learn.css">
 
     
       
@@ -1944,7 +1944,7 @@ a versioned site with <a href="https://github.com/jimporter/mike">mike</a>, with
 says what its pages contain.</p>
 <h2 id="where-the-theme-comes-from">Where the theme comes from<a class="headerlink" href="#where-the-theme-comes-from" title="Permanent link">&para;</a></h2>
 <p>The theme, the plugin, figkit and the pinned toolchain are the <code>kokeb-mkdocs-theme</code> package in
-<a href="https://github.com/kokeb-labs/ci-tools/blob/6e1a2c05bdfca17691e7f8ae9861b75cada52d9e/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a>. Every job installs it with pip from
+<a href="https://github.com/kokeb-labs/ci-tools/blob/41c096374ecb4240f83a53dc115377da42792330/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a>. Every job installs it with pip from
 <strong>the commit this workflow runs from</strong> (the <code>job</code> context's <code>workflow_repository</code> and <code>workflow_sha</code>), so a caller
 pinned to <code>@v1</code> builds with the theme released in <code>v1</code>, and a branch under review builds with that branch's theme.
 <code>theme_ref</code> overrides the ref. A repository's own <code>requirements-docs.txt</code>, if it has one, is installed afterwards
@@ -2446,7 +2446,7 @@ as it is, so the current site stays up.</p>
   
       <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
       
-    <script>
+    <script defer src="../assets/kokeb/kb-learn.js"></script><script>
     (function () {
       function fix() {
         var buttons = document.querySelectorAll(".md-version__current");

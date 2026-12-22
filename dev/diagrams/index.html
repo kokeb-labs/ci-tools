@@ -76,7 +76,7 @@
 
 
     
-  <link rel="stylesheet" href="../assets/kokeb/kokeb.css">
+  <link rel="stylesheet" href="../assets/kokeb/kokeb.css"><link rel="stylesheet" href="../assets/kokeb/kb-learn.css">
 
     
       
@@ -1316,6 +1316,30 @@ committed figure no longer matches the code. Each figure below lists the files i
 <p>The Caller calls Read on the Handler. The Handler locks the Bus, then asks the Driver, which uses the Port to move the bytes. The value returns the same way and the Handler releases the lock before it answers the Caller.</p>
 <p>Drawn from: <a href="../model/bus-access.seq.yml"><code>docs/model/bus-access.seq.yml</code></a>.</p>
 </details>
+<details class="kb-figure-steps">
+<summary>Step through this figure</summary>
+<div class="kb-walk">
+<ol class="kb-stack" id="kb-seq-bus-access-1" aria-label="Participants of the figure">
+<li data-layer="caller"><span><b>Caller</b></span></li>
+<li data-layer="handler"><span><b>Handler</b></span></li>
+<li data-layer="bus"><span><b>Bus</b></span></li>
+<li data-layer="driver"><span><b>Driver</b></span></li>
+<li data-layer="port"><span><b>Port</b></span></li>
+</ol>
+<div class="kb-tour" data-stack="kb-seq-bus-access-1">
+<div class="kb-tour__step" data-layer="caller handler"><p><strong>Caller</strong> calls <strong>Handler</strong>: <code>Read(reg)</code></p></div>
+<div class="kb-tour__step" data-layer="handler bus"><p><strong>Handler</strong> calls <strong>Bus</strong>: <code>lock</code></p></div>
+<div class="kb-tour__step" data-layer="handler driver"><p><strong>Handler</strong> calls <strong>Driver</strong>: <code>ReadRegister</code></p></div>
+<div class="kb-tour__step" data-layer="driver port"><p><strong>Driver</strong> calls <strong>Port</strong>: <code>transfer</code></p></div>
+<div class="kb-tour__step" data-layer="port driver"><p><strong>Port</strong> answers <strong>Driver</strong> with <code>bytes</code></p></div>
+<div class="kb-tour__step" data-layer="handler"><p><strong>Handler</strong> does <code>record health</code></p></div>
+<div class="kb-tour__step" data-layer="handler bus"><p><strong>Handler</strong> and <strong>Bus</strong>: bus lock held until unlock</p></div>
+<div class="kb-tour__step" data-layer="handler bus"><p><strong>Handler</strong> calls <strong>Bus</strong>: <code>unlock</code></p></div>
+<div class="kb-tour__step" data-layer="handler caller"><p><strong>Handler</strong> answers <strong>Caller</strong> with <code>value</code></p></div>
+</div>
+</div>
+</details>
+
 <p>Hardware description: <a href="../model/bus-access.seq.yml"><code>docs/model/bus-access.seq.yml</code></a></p>
 <p>Drawn from:</p>
 <ul>
@@ -1474,13 +1498,13 @@ committed figure no longer matches the code. Each figure below lists the files i
 <details class="kb-figure-desc">
 <summary>Figure description and sources</summary>
 <p>Two lanes, each read left to right. The top lane runs on every push and pull request: the caller's esp32-examples-build-ci.yml calls ru-build, whose generate-matrix job checks out espidf-tools and turns app_config.yml into a matrix, whose build job runs once per matrix entry in the espressif/idf image, and whose size-report job comments a size table on pull requests. The build job uploads one fw-* artifact per entry. The bottom lane runs when a version tag is pushed: the caller's release.yml calls ru-release-firmware, which downloads those artifacts for the tagged commit and attaches them to a GitHub Release, so nothing is rebuilt. Solid arrows mean "runs next", dashed arrows carry files. Job names are read from the workflow files.</p>
-<p>Drawn from: <a href="https://github.com/kokeb-labs/ci-tools/blob/6e1a2c05bdfca17691e7f8ae9861b75cada52d9e/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a> <code>jobs</code>; <a href="https://github.com/kokeb-labs/ci-tools/blob/6e1a2c05bdfca17691e7f8ae9861b75cada52d9e/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a> <code>jobs</code>; figure module <a href="https://github.com/kokeb-labs/ci-tools/blob/6e1a2c05bdfca17691e7f8ae9861b75cada52d9e/docs/diagrams/figures/workflow-flow.py"><code>docs/diagrams/figures/workflow-flow.py</code></a>.</p>
+<p>Drawn from: <a href="https://github.com/kokeb-labs/ci-tools/blob/41c096374ecb4240f83a53dc115377da42792330/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a> <code>jobs</code>; <a href="https://github.com/kokeb-labs/ci-tools/blob/41c096374ecb4240f83a53dc115377da42792330/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a> <code>jobs</code>; figure module <a href="https://github.com/kokeb-labs/ci-tools/blob/41c096374ecb4240f83a53dc115377da42792330/docs/diagrams/figures/workflow-flow.py"><code>docs/diagrams/figures/workflow-flow.py</code></a>.</p>
 </details>
-<p>Figure module: <a href="https://github.com/kokeb-labs/ci-tools/blob/6e1a2c05bdfca17691e7f8ae9861b75cada52d9e/docs/diagrams/figures/workflow-flow.py"><code>docs/diagrams/figures/workflow-flow.py</code></a></p>
+<p>Figure module: <a href="https://github.com/kokeb-labs/ci-tools/blob/41c096374ecb4240f83a53dc115377da42792330/docs/diagrams/figures/workflow-flow.py"><code>docs/diagrams/figures/workflow-flow.py</code></a></p>
 <p>Drawn from:</p>
 <ul>
-<li><code>jobs</code> in <a href="https://github.com/kokeb-labs/ci-tools/blob/6e1a2c05bdfca17691e7f8ae9861b75cada52d9e/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a></li>
-<li><code>jobs</code> in <a href="https://github.com/kokeb-labs/ci-tools/blob/6e1a2c05bdfca17691e7f8ae9861b75cada52d9e/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a></li>
+<li><code>jobs</code> in <a href="https://github.com/kokeb-labs/ci-tools/blob/41c096374ecb4240f83a53dc115377da42792330/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a></li>
+<li><code>jobs</code> in <a href="https://github.com/kokeb-labs/ci-tools/blob/41c096374ecb4240f83a53dc115377da42792330/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a></li>
 </ul>
 <h2 id="which-repositories-call-which-workflows">Which repositories call which workflows<a class="headerlink" href="#which-repositories-call-which-workflows" title="Permanent link">&para;</a></h2>
 <figure class="kb-figure">
@@ -1620,7 +1644,7 @@ committed figure no longer matches the code. Each figure below lists the files i
   
       <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
       
-    <script>
+    <script defer src="../assets/kokeb/kb-learn.js"></script><script>
     (function () {
       function fix() {
         var buttons = document.querySelectorAll(".md-version__current");

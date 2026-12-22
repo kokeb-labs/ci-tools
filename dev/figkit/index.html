@@ -76,7 +76,7 @@
 
 
     
-  <link rel="stylesheet" href="../assets/kokeb/kokeb.css">
+  <link rel="stylesheet" href="../assets/kokeb/kokeb.css"><link rel="stylesheet" href="../assets/kokeb/kb-learn.css">
 
     
       
@@ -1780,6 +1780,30 @@ a note over some participants.</p>
 <p>The Caller calls Read on the Handler. The Handler locks the Bus, then asks the Driver, which uses the Port to move the bytes. The value returns the same way and the Handler releases the lock before it answers the Caller.</p>
 <p>Drawn from: <a href="../model/bus-access.seq.yml"><code>docs/model/bus-access.seq.yml</code></a>.</p>
 </details>
+<details class="kb-figure-steps">
+<summary>Step through this figure</summary>
+<div class="kb-walk">
+<ol class="kb-stack" id="kb-seq-bus-access-1" aria-label="Participants of the figure">
+<li data-layer="caller"><span><b>Caller</b></span></li>
+<li data-layer="handler"><span><b>Handler</b></span></li>
+<li data-layer="bus"><span><b>Bus</b></span></li>
+<li data-layer="driver"><span><b>Driver</b></span></li>
+<li data-layer="port"><span><b>Port</b></span></li>
+</ol>
+<div class="kb-tour" data-stack="kb-seq-bus-access-1">
+<div class="kb-tour__step" data-layer="caller handler"><p><strong>Caller</strong> calls <strong>Handler</strong>: <code>Read(reg)</code></p></div>
+<div class="kb-tour__step" data-layer="handler bus"><p><strong>Handler</strong> calls <strong>Bus</strong>: <code>lock</code></p></div>
+<div class="kb-tour__step" data-layer="handler driver"><p><strong>Handler</strong> calls <strong>Driver</strong>: <code>ReadRegister</code></p></div>
+<div class="kb-tour__step" data-layer="driver port"><p><strong>Driver</strong> calls <strong>Port</strong>: <code>transfer</code></p></div>
+<div class="kb-tour__step" data-layer="port driver"><p><strong>Port</strong> answers <strong>Driver</strong> with <code>bytes</code></p></div>
+<div class="kb-tour__step" data-layer="handler"><p><strong>Handler</strong> does <code>record health</code></p></div>
+<div class="kb-tour__step" data-layer="handler bus"><p><strong>Handler</strong> and <strong>Bus</strong>: bus lock held until unlock</p></div>
+<div class="kb-tour__step" data-layer="handler bus"><p><strong>Handler</strong> calls <strong>Bus</strong>: <code>unlock</code></p></div>
+<div class="kb-tour__step" data-layer="handler caller"><p><strong>Handler</strong> answers <strong>Caller</strong> with <code>value</code></p></div>
+</div>
+</div>
+</details>
+
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">seq</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bus-access</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">participants</span><span class="p">:</span>
@@ -2250,7 +2274,7 @@ the default will be announced under <strong>Breaking</strong> in the changelog a
   
       <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
       
-    <script>
+    <script defer src="../assets/kokeb/kb-learn.js"></script><script>
     (function () {
       function fix() {
         var buttons = document.querySelectorAll(".md-version__current");
