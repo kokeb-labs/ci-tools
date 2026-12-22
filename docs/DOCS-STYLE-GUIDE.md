@@ -50,6 +50,9 @@ The theme styles these; use them instead of inventing markup.
 | A link into Doxygen | `[`Class::method`](api/....html){ .kb-api }` | From `api-reference.md`, or any page |
 | Landing hero | `<div class="kb-hero" markdown>` with `kb-kicker`, `# Title`, a paragraph, buttons | Home page only |
 | Navigation cards | `<div class="grid cards" markdown>` | Home page; four to six cards |
+| A walk through layers, one step at a time | a `kb-stack` list beside a `kb-tour` ([learning components](#learning-components)) | Every step reads without a script |
+| A list to search and narrow | `<div class="kb-explorer" data-facets='[...]'>` around items | Projects, parts, examples |
+| A long table or glossary to search | `<div class="kb-filter" markdown>` around the table or definition list | `data-column` adds chips for one column |
 
 ### Chip card
 
@@ -74,6 +77,45 @@ Supply
 Five to seven rows: function, interface (mode, speed, address), supply, key limits, package, and the mode the
 driver uses. On a driver's home page the card sits under Pins and wiring, after the chip figures. A board uses
 `class="kb-chip kb-chip--board"` with MCU, power input, connectors, chips on board.
+
+### Learning components
+
+The theme adds controls to plain content that already reads in full: without the script, a tour shows every step
+and a filter shows every row, and printing shows everything. Use them where stepping or narrowing helps a reader
+learn; a page that reads well as text stays text.
+
+```html
+<div class="kb-walk" markdown>
+<ol class="kb-stack" id="call-stack" aria-label="Layers, top to bottom">
+  <li data-layer="app" data-tone="teal"><span><b>Your code</b> <small>application</small></span></li>
+  <li data-layer="driver" data-tone="brand"><span><b>The driver</b> <small>chip logic</small></span></li>
+</ol>
+<div class="kb-tour" data-stack="call-stack" markdown>
+<div class="kb-tour__step" data-layer="app" markdown>
+**Your code asks for a reading**
+
+One or two sentences.
+</div>
+<div class="kb-tour__step" data-layer="app driver" markdown>
+**The driver answers**
+
+A step between two layers names both.
+</div>
+</div>
+</div>
+```
+
+- **Tour:** each `.kb-tour__step` starts with a bold line, the step's title. Previous, Next, the arrow keys and
+  "Show all steps" are added; `data-stack` links a `kb-stack` whose layers light up and jump to their first step.
+  `data-tone` is `teal`, `brand` or `slate`; `<li class="kb-stack__gap">` marks a boundary between layers.
+- **Explorer:** items are `.kb-explorer__item[data-tags="area:drivers status:public"]` inside
+  `.kb-explorer__group` sections; `data-facets` is JSON, `[{"key":"area","label":"Area","values":[{"value":
+  "drivers","label":"Drivers"}]}]`. A search box, one row of buttons per facet and a count are added.
+- **Filter:** wraps one table or definition list. `data-label` and `data-placeholder` word the search box;
+  `data-column="Bus"` adds a button for each value in that column (cells split on commas and "and").
+- **Sequence figures** get a step-through without any markup: under each `seq` figure the theme adds a closed
+  "Step through this figure" with the participants as the stack and the model's steps, so it never disagrees with
+  the drawing.
 
 ## Code
 

@@ -29,6 +29,8 @@
 {% block styles %}
   {{ super() }}
   <link rel="stylesheet" href="{{ 'assets/kokeb/kokeb.css' | url }}">
+  {#- The learning components: layer stack, step-through tour, explorer, filters (kb-learn.js adds their controls). -#}
+  <link rel="stylesheet" href="{{ 'assets/kokeb/kb-learn.css' | url }}">
 {% endblock %}
 
 {% block outdated %}
@@ -39,6 +41,9 @@
 
 {% block scripts %}
   {{ super() }}
+  {#- Adds the controls of the learning components to content that already reads in full without it. Deferred: the
+      page renders first, and Material's document$ re-runs it on every instant-navigation page swap. -#}
+  <script defer src="{{ 'assets/kokeb/kb-learn.js' | url }}"></script>
   {#- Material renders the version selector in script, with a fixed aria-label ("Select version") that does not
       contain the visible text (the version), which axe reports as label-content-name-mismatch. The label becomes
       "<visible version>, Select version", so the visible text is part of the accessible name. -#}
