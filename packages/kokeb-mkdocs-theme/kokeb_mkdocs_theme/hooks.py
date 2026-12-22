@@ -11,8 +11,10 @@ What it does, page by page (``on_page_markdown``):
   the built site (with the API merged) is what checks it.
 * **Figures.** ``<!-- figure: id --> ... <!-- /figure -->`` (filled by ``tools/figkit/build.py`` with a
   ``<picture>`` for GitHub) becomes a light / dark image pair that follows the site's theme toggle, a caption and
-  a collapsible long description with the sources the figure is drawn from. The images carry their width and
-  height (no layout shift when they load); the first figure of a page loads at once, later ones lazily.
+  a collapsible long description with the sources the figure is drawn from. A sequence figure (a ``seq`` model) also
+  gets a collapsible step-through: its participants as a layer stack and its steps one at a time (kb-learn.js). The
+  images carry their width and height (no layout shift when they load); the first figure of a page loads at once,
+  later ones lazily.
 * **Raw HTML paths.** ``src`` / ``srcset`` / ``href`` in raw HTML are written relative to the Markdown file, but a
   page is served one directory deeper (``guides/x.md`` becomes ``guides/x/index.html``); they are re-based.
 * **Pipes in table code spans.** GitHub needs ``\\|`` inside a code span in a table; the backslash is removed.
@@ -227,7 +229,57 @@ def _figure(m: re.Match, page_dir: str, page: str) -> str:
                 items.append(f"figure module [`{e['source']}`]({link(e['source'])})")
             out += ["Drawn from: " + "; ".join(items) + ".", ""]
         out += ["</details>", ""]
+    if e.get("kind") == "seq":
+        out += _seq_steps(fid, e)
     return "\n".join(out)
+
+
+def _seq_steps(fid: str, e: dict) -> list[str]:
+    """A sequence figure as a step-through: its participants as a layer stack and its steps one at a time.
+
+    The steps are read from the figure's own model, so they say what the figure shows and nothing else. The HTML reads
+    in full without a script (every step listed); kb-learn.js adds the stepping. A model it cannot read gives nothing.
+    """
+    import yaml
+
+    try:
+        model = yaml.safe_load((_state["root"] / e["source"]).read_text()) or {}
+        parts = [(str(p["id"]), str(p.get("label", p["id"]))) for p in model["participants"]]
+        steps = list(model["steps"])
+    except Exception:  # noqa: BLE001 - a figure without a readable model simply has no step-through
+        return []
+    if len(steps) < 2:
+        return []
+    names = dict(parts)
+    esc = lambda t: html.escape(str(t), quote=False)  # noqa: E731
+    who = lambda i: f"<strong>{esc(names.get(str(i), i))}</strong>"  # noqa: E731
+    n = _state.get("seq_count", 0) + 1
+    _state["seq_count"] = n
+    stack_id = f"kb-seq-{fid}-{n}"
+    out = ['<details class="kb-figure-steps">', "<summary>Step through this figure</summary>", '<div class="kb-walk">',
+           f'<ol class="kb-stack" id="{stack_id}" aria-label="Participants of the figure">']
+    for pid, label in parts:
+        out.append(f'<li data-layer="{html.escape(pid, quote=True)}"><span><b>{esc(label)}</b></span></li>')
+    out += ["</ol>", f'<div class="kb-tour" data-stack="{stack_id}">']
+    for s in steps:
+        if "note" in s:
+            over = [str(o) for o in s.get("over") or []]
+            text = f"<p>{' and '.join(who(o) for o in over)}: {esc(s['note'])}</p>"
+            layers = over
+        else:
+            a, b = str(s["from"]), str(s["to"])
+            label = f"<code>{esc(s['label'])}</code>"
+            if a == b:
+                text = f"<p>{who(a)} does {label}</p>"
+            elif s.get("return"):
+                text = f"<p>{who(a)} answers {who(b)} with {label}</p>"
+            else:
+                text = f"<p>{who(a)} calls {who(b)}: {label}</p>"
+            layers = [a] if a == b else [a, b]
+        attr = html.escape(" ".join(dict.fromkeys(layers)), quote=True)
+        out.append(f'<div class="kb-tour__step" data-layer="{attr}">{text}</div>')
+    out += ["</div>", "</div>", "</details>", ""]
+    return out
 
 
 SVG_TAG = re.compile(r"<svg\b[^>]*>")
@@ -284,6 +336,7 @@ def on_page_markdown(markdown: str, page, config, files) -> str:
     _state["files"] = files
     _state["page"] = page.file.src_uri
     _state["figure_count"] = 0
+    _state["seq_count"] = 0
     page_dir = posixpath.dirname(page.file.src_uri)
     out_dir = posixpath.dirname(page.file.dest_uri)
 

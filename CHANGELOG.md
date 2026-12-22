@@ -15,6 +15,16 @@ that heading.
 
 ## [Unreleased]
 
+### Added
+
+- Documentation theme: the learning components ship with the theme and load on every page (`assets/kokeb/kb-learn.css`
+  and `kb-learn.js`): a step-through tour with a linked layer stack, a filterable explorer, and a search for tables and
+  glossaries. Each one adds controls to content that already reads in full without the script. Documented in the
+  style guide under [learning components](docs/DOCS-STYLE-GUIDE.md#learning-components).
+- Every sequence figure (`seq` model) gets a closed "Step through this figure" under it: the participants as a layer
+  stack and the model's steps one at a time, read from the same model as the drawing.
+- Style guide: a Learn page (`learn.md`) joins the driver page set, first under Get started.
+
 ## [1.33.0] - 2026-12-13
 
 ### Changed

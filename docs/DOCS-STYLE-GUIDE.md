@@ -50,6 +50,9 @@ The theme styles these; use them instead of inventing markup.
 | A link into Doxygen | `[`Class::method`](api/....html){ .kb-api }` | From `api-reference.md`, or any page |
 | Landing hero | `<div class="kb-hero" markdown>` with `kb-kicker`, `# Title`, a paragraph, buttons | Home page only |
 | Navigation cards | `<div class="grid cards" markdown>` | Home page; four to six cards |
+| A walk through layers, one step at a time | a `kb-stack` list beside a `kb-tour` ([learning components](#learning-components)) | Every step reads without a script |
+| A list to search and narrow | `<div class="kb-explorer" data-facets='[...]'>` around items | Projects, parts, examples |
+| A long table or glossary to search | `<div class="kb-filter" markdown>` around the table or definition list | `data-column` adds chips for one column |
 
 ### Chip card
 
@@ -74,6 +77,45 @@ Supply
 Five to seven rows: function, interface (mode, speed, address), supply, key limits, package, and the mode the
 driver uses. On a driver's home page the card sits under Pins and wiring, after the chip figures. A board uses
 `class="kb-chip kb-chip--board"` with MCU, power input, connectors, chips on board.
+
+### Learning components
+
+The theme adds controls to plain content that already reads in full: without the script, a tour shows every step
+and a filter shows every row, and printing shows everything. Use them where stepping or narrowing helps a reader
+learn; a page that reads well as text stays text.
+
+```html
+<div class="kb-walk" markdown>
+<ol class="kb-stack" id="call-stack" aria-label="Layers, top to bottom">
+  <li data-layer="app" data-tone="teal"><span><b>Your code</b> <small>application</small></span></li>
+  <li data-layer="driver" data-tone="brand"><span><b>The driver</b> <small>chip logic</small></span></li>
+</ol>
+<div class="kb-tour" data-stack="call-stack" markdown>
+<div class="kb-tour__step" data-layer="app" markdown>
+**Your code asks for a reading**
+
+One or two sentences.
+</div>
+<div class="kb-tour__step" data-layer="app driver" markdown>
+**The driver answers**
+
+A step between two layers names both.
+</div>
+</div>
+</div>
+```
+
+- **Tour:** each `.kb-tour__step` starts with a bold line, the step's title. Previous, Next, the arrow keys and
+  "Show all steps" are added; `data-stack` links a `kb-stack` whose layers light up and jump to their first step.
+  `data-tone` is `teal`, `brand` or `slate`; `<li class="kb-stack__gap">` marks a boundary between layers.
+- **Explorer:** items are `.kb-explorer__item[data-tags="area:drivers status:public"]` inside
+  `.kb-explorer__group` sections; `data-facets` is JSON, `[{"key":"area","label":"Area","values":[{"value":
+  "drivers","label":"Drivers"}]}]`. A search box, one row of buttons per facet and a count are added.
+- **Filter:** wraps one table or definition list. `data-label` and `data-placeholder` word the search box;
+  `data-column="Bus"` adds a button for each value in that column (cells split on commas and "and").
+- **Sequence figures** get a step-through without any markup: under each `seq` figure the theme adds a closed
+  "Step through this figure" with the participants as the stack and the model's steps, so it never disagrees with
+  the drawing.
 
 ## Code
 
@@ -172,6 +214,7 @@ cells short; long prose goes under the table.
 
 | Page | File | Contains |
 | --- | --- | --- |
+| Learn | `learn.md` | Start here: the chip in one paragraph and its `chip-hero` figure; how the driver is built (the layer figure); one call followed step by step (the call figure, with its step-through); a reading path through the site's own pages as `kb-steps`; the words the site uses, linked to the portal glossary |
 | Home | `index.md` | Chip first, in the README's order ([Chip-first README](readme-chip-first.md#the-sites-home-page)): the hero (what the driver is, buttons), the generated chip summary and the `chip-hero` figure; What it does; Where it is used; Inside the chip; Pins and wiring (pinout, wiring, frames, the chip card, a pointer to Hardware); an optional Quick start; Driver coverage (the coverage table, then the "no platform code" paragraph); "What you get" (5-7 bullets, each linking its page); Datasheet; navigation cards |
 | Quickstart | `quickstart.md` | Safety note if it moves hardware; wiring table; add the driver; the port (compiled); a ~15-line example (compiled); what each step does; a "if it does not work" table |
 | Installation | `installation.md` | Requirements; submodule; CMake target and options; ESP-IDF component; build layout; version; compile-time switches |
@@ -192,7 +235,7 @@ references under **Guides**. Navigation (`docs/.nav.yml`) is always five tabs:
 ```yaml
 nav:
   - Home: index.md
-  - Get started: [Quickstart, Installation, Hardware]
+  - Get started: [Learn, Quickstart, Installation, Hardware]
   - Concepts: [Architecture, deep dives ...]
   - Guides: [API guide, Configuration, Porting, Examples, Troubleshooting]
   - Reference: [API reference, Testing and CI, Figures, Changelog]

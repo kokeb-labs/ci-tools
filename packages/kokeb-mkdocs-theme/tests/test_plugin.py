@@ -239,6 +239,83 @@ class FigureTest(unittest.TestCase):
         self.assertTrue(all('loading="lazy"' in i for i in imgs[2:]), imgs)
 
 
+class SeqStepThroughTest(unittest.TestCase):
+    """A sequence figure gets a step-through read from its own model; every step is in the page without a script."""
+
+    SVG = FigureTest.SVG
+    MODEL = """kind: seq
+id: call
+title: One call
+alt: Your code calls the driver, the driver reads the chip through the port and answers.
+reads: Three participants.
+participants:
+  - {id: app, label: Your code}
+  - {id: core, label: "Chip<Port>"}
+  - {id: port, label: Your port}
+steps:
+  - {from: app, to: core, label: "Read()"}
+  - {from: core, to: port, label: "read STATUS"}
+  - {from: port, to: core, label: "0x01", return: true}
+  - {note: "check the reply", over: [core, port]}
+  - {from: core, to: core, label: "convert"}
+  - {from: core, to: app, label: "Result{Ok}", return: true}
+"""
+
+    def build_page(self, kind: str) -> str:
+        tmp = tempfile.TemporaryDirectory()
+        root = pathlib.Path(tmp.name)
+        (root / "docs/diagrams").mkdir(parents=True)
+        (root / "docs/model").mkdir(parents=True)
+        (root / "mkdocs.yml").write_text((FIXTURES / "repo-site/mkdocs.yml").read_text())
+        (root / "docs/model/call.seq.yml").write_text(self.MODEL)
+        for suffix in ("", ".dark"):
+            (root / f"docs/diagrams/call{suffix}.svg").write_text(self.SVG.format(h=400))
+        figures = {"call": {"title": "One call", "alt": "One call.", "width": 1200, "kind": kind,
+                            "source": "docs/model/call.seq.yml"}}
+        (root / "docs/diagrams/figures.json").write_text(json.dumps(figures))
+        (root / "docs/index.md").write_text("# Home\n\n<!-- figure: call -->\n<!-- /figure -->\n")
+        cfg = load_config(str(root / "mkdocs.yml"), site_dir=str(root / "site"), strict=True)
+        cfg.plugins.on_startup(command="build", dirty=False)
+        with tmp:
+            build(cfg)
+            return (root / "site/index.html").read_text()
+
+    def test_steps_come_from_the_model(self):
+        out = self.build_page("seq")
+        self.assertIn('<details class="kb-figure-steps">', out)
+        self.assertEqual(len(re.findall(r'class="kb-tour__step"', out)), 6)
+        self.assertEqual(re.findall(r'<li data-layer="([a-z]+)">', out), ["app", "core", "port"])
+        self.assertIn("<strong>Chip&lt;Port&gt;</strong>", out)  # labels are escaped, not parsed as HTML
+        self.assertIn('data-layer="app core"><p><strong>Your code</strong> calls', out)
+        self.assertIn("answers <strong>Chip&lt;Port&gt;</strong> with <code>0x01</code>", out)
+        self.assertIn('data-layer="core port"><p><strong>Chip&lt;Port&gt;</strong> and <strong>Your port</strong>: '
+                      "check the reply", out)
+        self.assertIn('data-layer="core"><p><strong>Chip&lt;Port&gt;</strong> does <code>convert</code>', out)
+        stack = re.search(r'<ol class="kb-stack" id="([^"]+)"', out).group(1)
+        self.assertIn(f'<div class="kb-tour" data-stack="{stack}">', out)
+
+    def test_other_kinds_have_none(self):
+        self.assertNotIn("kb-figure-steps", self.build_page("state"))
+
+
+class LearningComponentsTest(unittest.TestCase):
+    """The learning components ship with the theme and every page loads them."""
+
+    def test_shipped_and_loaded(self):
+        assets = pathlib.Path(__file__).resolve().parents[1] / "kokeb_mkdocs_theme/theme/assets/kokeb"
+        js = (assets / "kb-learn.js").read_text()
+        for name in ("setupTour", "setupExplorer", "setupFilter", "document$"):
+            self.assertIn(name, js)
+        self.assertNotRegex(js, r"fetch\(|XMLHttpRequest|https?://")  # nothing is loaded or sent anywhere
+        self.assertIn(".kb-tour__step", (assets / "kb-learn.css").read_text())
+        cfg, site, tmp = built("search-site", {"KOKEB_DOCS_VERSIONED": ""})
+        with tmp:
+            page = (site / "index.html").read_text()
+            self.assertTrue((site / "assets/kokeb/kb-learn.js").is_file())
+        self.assertIn('assets/kokeb/kb-learn.css"', page)
+        self.assertRegex(page, r'<script defer src="[^"]*assets/kokeb/kb-learn\.js"></script>')
+
+
 class ThirdPartyTest(unittest.TestCase):
     """No page loads a font from a third party, and the one script from a CDN is pinned and integrity-checked."""
 
