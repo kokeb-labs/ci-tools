@@ -23,7 +23,6 @@ that heading.
   style guide under "Learning components" in `docs/DOCS-STYLE-GUIDE.md`.
 - Every sequence figure (`seq` model) gets a closed "Step through this figure" under it: the participants as a layer
   stack and the model's steps one at a time, read from the same model as the drawing.
-- Style guide: a Learn page (`learn.md`) joins the driver page set, first under Get started.
 
 ## [1.33.0] - 2026-12-13
 

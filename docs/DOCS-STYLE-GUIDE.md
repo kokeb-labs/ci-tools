@@ -214,7 +214,6 @@ cells short; long prose goes under the table.
 
 | Page | File | Contains |
 | --- | --- | --- |
-| Learn | `learn.md` | Start here: the chip in one paragraph and its `chip-hero` figure; how the driver is built (the layer figure); one call followed step by step (the call figure, with its step-through); a reading path through the site's own pages as `kb-steps`; the words the site uses, linked to the portal glossary |
 | Home | `index.md` | Chip first, in the README's order ([Chip-first README](readme-chip-first.md#the-sites-home-page)): the hero (what the driver is, buttons), the generated chip summary and the `chip-hero` figure; What it does; Where it is used; Inside the chip; Pins and wiring (pinout, wiring, frames, the chip card, a pointer to Hardware); an optional Quick start; Driver coverage (the coverage table, then the "no platform code" paragraph); "What you get" (5-7 bullets, each linking its page); Datasheet; navigation cards |
 | Quickstart | `quickstart.md` | Safety note if it moves hardware; wiring table; add the driver; the port (compiled); a ~15-line example (compiled); what each step does; a "if it does not work" table |
 | Installation | `installation.md` | Requirements; submodule; CMake target and options; ESP-IDF component; build layout; version; compile-time switches |
@@ -235,7 +234,7 @@ references under **Guides**. Navigation (`docs/.nav.yml`) is always five tabs:
 ```yaml
 nav:
   - Home: index.md
-  - Get started: [Learn, Quickstart, Installation, Hardware]
+  - Get started: [Quickstart, Installation, Hardware]
   - Concepts: [Architecture, deep dives ...]
   - Guides: [API guide, Configuration, Porting, Examples, Troubleshooting]
   - Reference: [API reference, Testing and CI, Figures, Changelog]
