@@ -25,6 +25,8 @@ that heading.
 
 ### Added
 
+- `ru-handbook-check` and `ru-repo-checks` know the repository kind `gateware` and check its root layout (KB-REPO-035,
+  handbook ADR-0031, both proposed).
 - Documentation theme: the learning components ship with the theme and load on every page (`assets/kokeb/kb-learn.css`
   and `kb-learn.js`): a step-through tour with a linked layer stack, a filterable explorer, and a search for tables and
   glossaries. Each one adds controls to content that already reads in full without the script. Documented in the

@@ -10,7 +10,7 @@ Each repository says what it is in `.kokeb/handbook.yml`:
 ```yaml
 ---
 handbook: "1.0"        # the handbook release it follows
-kind: driver           # driver, library, hal, firmware, tooling, docs or template
+kind: driver           # driver, library, hal, firmware, gateware, software, robot, assets, tooling, docs or template
 level: high            # standard, high or safety
 waivers:               # optional
   - rule: KB-DOC-004
@@ -31,6 +31,7 @@ level.
 | KB-REPO-005 | The root of a driver holds only the committed entries ADR-0011 allows |
 | KB-REPO-010 | `kind: hal`: the root holds only `firmware/`, `examples/`, `tests/`, `docs/`, `cmake/`, `_config/`, `tools/` and the common files, with no top-level `api/`, `lib/`, `boards/`, `app/`, `images/`, `variants/` or `deps/`; `firmware/` has `CMakeLists.txt`, `api/` (each `api/<name>/` with `hal/`), `lib/` and `boards/`, and `firmware/kb-core` is a submodule. A `firmware/` that holds only `boards/` passes with a warning ("code arrives") |
 | KB-REPO-011 | `kind: firmware` (a product): the root holds only `firmware/`, `tests/`, `tools/`, `docs/`, `cmake/`, `_config/`, `version_lock.txt` and the common files, with no `deps/`, `main/`, `platform/`, `hal/` or `examples/`; `firmware/` has `CMakeLists.txt`, `app/`, `images/`, `variants/` and the HAL as a submodule `firmware/hal-*` (or `bsp-*`), and no `kb-core` submodule of its own |
+| KB-REPO-035 | `kind: gateware`: the root holds only `src/`, `tests/`, `docs/`, `tools/`, `_config/` and the common files, and `src/rtl/`, `src/constraints/` and `tests/` exist (proposed, warns until its date) |
 | KB-REPO-018 | `driver.yml` has name, version, bus, mcus, peripheral and kb_core_min, matching `cmake/<chip>_build_settings.cmake` |
 | KB-CPP-001 | The library requires C++20 and compiler extensions are not turned on |
 | KB-BLD-002 | No `file(GLOB)` in CMake outside `tests/` and `examples/` |
