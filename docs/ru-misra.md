@@ -113,7 +113,7 @@ keep their review step (MISRA Compliance:2020 §3.5), as the [plan](tool-validat
 | --- | --- | --- |
 | `plan` (licence and configurations) | `contents: read` | `actions/checkout`; `actions/checkout`; Install PyYAML (pinned, hash-checked); May CodeQL run on this repository?; Configurations |
 | `scan` | `contents: read` | `actions/checkout`; Initialise the listed submodules; `actions/checkout`; `actions/checkout`; `actions/cache`; Install the validated toolchain (toolchain.json, hash-checked); Tool versions; Scan; Upload the configuration's results |
-| `report` (per-guideline report) | `contents: read` | `actions/checkout`; `actions/checkout`; `actions/download-artifact`; Install PyYAML (pinned, hash-checked); Report; Upload the report |
+| `report` (per-guideline report) | `contents: read` | `actions/checkout`; `actions/checkout`; `actions/download-artifact`; `actions/download-artifact`; Install PyYAML (pinned, hash-checked); Report; Upload the report |
 <!-- /generated -->
 
 ## Inputs
