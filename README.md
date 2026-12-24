@@ -241,7 +241,7 @@ jobs:
 | `max_params` | string | no | `""` | Maximum parameters per function. Empty: the level's (7, 6, 6). |
 | `min_line` | string | no | `""` | Minimum line coverage, percent. Empty: the level's (0 = report only, 85, 100). |
 | `min_branch` | string | no | `""` | Minimum branch coverage, percent. Empty: the level's (0 = report only, 75, 100). |
-| `min_condition` | string | no | `""` | Minimum MC/DC (GCC condition) coverage, percent. Empty: the level's (off, report, 100). |
+| `min_condition` | string | no | `""` | Minimum MC/DC (GCC condition) coverage, percent. Whole or decimal, or off (not measured) or report. Empty: the level's (off, report, 100). |
 | `enforce` | boolean | no | `true` | Fail a job when a limit is exceeded. False reports only (the counts are in the outputs). |
 | `artifact_name` | string | no | `host-quality-reports` | Name of the uploaded reports artifact |
 | `separate_jobs` | boolean | no | `false` | Run complexity, coverage and sanitizers each in its own job (the behaviour before 1.11.0). False (default) runs them as steps of one job, with the same limits, failures, summaries and artifacts: a private repository is billed one rounded-up job instead of four. Fuzzing is always its own job. |

@@ -15,6 +15,14 @@ that heading.
 
 ## [Unreleased]
 
+### Fixed
+
+- `ru-misra` with `cross: false` failed with "the host scan produced no results": a lone artifact is unpacked without
+  its own folder. Each configuration is now downloaded into its own folder.
+- `ru-host-quality`: a decimal `min_condition` (for example `96.1`) was silently not enforced, and a limit the checks
+  could not read (`85%`, `15.5`) passed. Decimal coverage floors are now enforced, and any other unreadable limit
+  fails the job.
+
 ### Added
 
 - Documentation theme: the learning components ship with the theme and load on every page (`assets/kokeb/kb-learn.css`

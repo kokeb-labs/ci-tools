@@ -146,6 +146,9 @@ jobs:
       - name: Unit tests for the `submodule_paths` step (copies agree; good path, '..', absolute, metacharacters)
         run: python tools/submodule_paths/test_submodule_paths.py
 
+      - name: Unit tests for ru-host-quality's limits (bad values refused, decimal floors enforced)
+        run: python tools/host_quality/test_limits.py
+
       - name: Unit tests for ru-pin-hygiene's checks (fake GitHub API, scratch repositories)
         run: python tools/pins/test_pins.py
 

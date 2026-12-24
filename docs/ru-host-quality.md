@@ -35,7 +35,9 @@ least three weeks old when it was pinned.
 | MC/DC coverage | not measured | reported | 100% |
 
 Every limit can be overridden with an input (`max_ccn`, `max_length`, `max_params`, `min_line`, `min_branch`,
-`min_condition`); an override should match a waiver or deviation recorded in the repository.
+`min_condition`); an override should match a waiver or deviation recorded in the repository. The coverage floors are
+percentages, whole or decimal (`96.1`); `min_condition` also takes `off` and `report`. The other limits are whole
+numbers. Any other value fails the job.
 
 ## What is counted
 

@@ -95,7 +95,7 @@ on:
         required: false
         default: ""
       min_condition:
-        description: "Minimum MC/DC (GCC condition) coverage, percent. Empty: the level's (off, report, 100)."
+        description: "Minimum MC/DC (GCC condition) coverage, percent. Whole or decimal, or off (not measured) or report. Empty: the level's (off, report, 100)."
         type: string
         required: false
         default: ""
@@ -169,6 +169,20 @@ jobs:
             safety)   d=(10 60 6 100 100 100 600) ;;
             *) echo "::error::level must be standard, high or safety, not '$LEVEL'"; exit 1 ;;
           esac
+          # A value the checks cannot read would leave its limit unenforced, so refuse it here.
+          whole='^[0-9]+$'
+          percent='^(100(\.0+)?|[0-9]{1,2}(\.[0-9]+)?)$'
+          valid() { # name, value, pattern, what it must be
+            if [ -n "$2" ] && ! [[ "$2" =~ $3 ]]; then echo "::error::$1 must be $4, not '$2'"; exit 1; fi
+          }
+          valid max_ccn "$CCN" "$whole" "a whole number"
+          valid max_length "$LENGTH" "$whole" "a whole number"
+          valid max_params "$PARAMS" "$whole" "a whole number"
+          valid min_line "$LINE" "$percent" "a percentage from 0 to 100"
+          valid min_branch "$BRANCH" "$percent" "a percentage from 0 to 100"
+          valid min_condition "$CONDITION" "^(off|report)$|$percent" "a percentage from 0 to 100, off or report"
+          # libFuzzer reads 0 as no time limit.
+          valid fuzz_seconds "$FUZZ_SECONDS" '^[1-9][0-9]*$' "a whole number of seconds above 0"
           {
             echo "ccn=${CCN:-${d[0]}}"
             echo "length=${LENGTH:-${d[1]}}"
@@ -377,7 +391,7 @@ jobs:
           below() { python3 -c "import sys; sys.exit(0 if float('$1' or 0) < float('$2') else 1)"; }
           if below "$line" "$LINE"; then echo "::error::line coverage ${line}% is below ${LINE}%"; fail=1; fi
           if below "$branch" "$BRANCH"; then echo "::error::branch coverage ${branch}% is below ${BRANCH}%"; fail=1; fi
-          if [[ "$CONDITION" =~ ^[0-9]+$ ]] && below "$condition" "$CONDITION"; then
+          if [ "$CONDITION" != "off" ] && [ "$CONDITION" != "report" ] && below "$condition" "$CONDITION"; then
             echo "::error::MC/DC coverage ${condition:-0}% is below ${CONDITION}%"; fail=1
           fi
           if [ "$fail" -eq 1 ] && [ "$ENFORCE" = "true" ]; then exit 1; fi
