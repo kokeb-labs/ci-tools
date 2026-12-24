@@ -227,3 +227,35 @@ jobs:
           test "$SUPPRESSION_ERRORS" = 3
           test "$PROBLEMS" = 0
           test "$PASSED" = false
+
+  # cross: false leaves one configuration, so one artifact: the report must still find it in its own folder.
+  ru-misra-fixture-host-only:
+    name: ru-misra on the fixture, host only
+    uses: ./.github/workflows/ru-misra.yml
+    permissions:
+      contents: read
+    with:
+      paths: "tests/fixtures/misra-driver/inc tests/fixtures/misra-driver/src"
+      cmake_source_dir: tests/fixtures/misra-driver
+      cmake_args: "-DMISRA_FIXTURE_TESTS=ON"
+      level: high
+      enforce: false
+      cross: false
+      # Not misra-fixture-host: that is the name of the other call's host scan artifact.
+      artifact_name: misra-fixture-hostonly
+
+  ru-misra-fixture-host-only-check:
+    name: ru-misra read the lone configuration
+    needs: ru-misra-fixture-host-only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The report read the host results
+        env:
+          VIOLATIONS: ${{ needs.ru-misra-fixture-host-only.outputs.violations }}
+          PROBLEMS: ${{ needs.ru-misra-fixture-host-only.outputs.problems }}
+        run: |
+          echo "violations=$VIOLATIONS problems=$PROBLEMS"
+          test "$PROBLEMS" = 0
+          test "${VIOLATIONS:-0}" -gt 0
