@@ -4,7 +4,7 @@
 The repository declares what it is in `.kokeb/handbook.yml`:
 
     handbook: "1.0"      # the handbook release it follows
-    kind: driver         # driver | library | hal | firmware (a product) | software | tooling | docs | template
+    kind: driver         # driver | library | hal | firmware (a product) | gateware | software | tooling | docs | template
     level: high          # standard | high | safety
     waivers:             # optional
       - rule: KB-DOC-004
@@ -37,7 +37,8 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 HANDBOOK_URL = "https://kokeb-labs.github.io/handbook/rules"
-KINDS = ("driver", "library", "hal", "firmware", "software", "robot", "assets", "tooling", "docs", "template")
+KINDS = ("driver", "library", "hal", "firmware", "gateware", "software", "robot", "assets", "tooling", "docs",
+         "template")
 LEVELS = ("standard", "high", "safety")
 TARGET_KINDS = {"driver", "library", "hal", "firmware", "template"}  # code that runs on a microcontroller
 
@@ -77,6 +78,8 @@ HW_COMMON_FILES = {"robots.yaml", "robots.yml", "robots.json", "README.md", "LIC
 HW_COMMON_DIRS = {".github", ".claude", ".kokeb", "docs", "tests", "tools", "_config"}
 ROBOT_ROOT_DIRS = HW_COMMON_DIRS | {"cad", "models", "electronics", "bom", "src", "robots", "common", "vendor"}
 ASSETS_ROOT_DIRS = HW_COMMON_DIRS | {"robots"}
+# ADR-0031: what the root of a gateware repository (KB-REPO-035) may hold.
+GATEWARE_ROOT_DIRS = HW_COMMON_DIRS | {"src"}
 ASSETS_MAX_BYTES = 50 * 1024 * 1024
 # KB-REPO-031: CAD and model types that, above LFS_MIN_BYTES, must be Git LFS objects.
 LFS_SUFFIXES = (".stl", ".step", ".stp", ".sldprt", ".sldasm", ".slddrw", ".3mf", ".glb", ".usd", ".usda", ".usdc", ".usdz",
@@ -219,11 +222,13 @@ class Repo:
                          f"{name} is not an allowed root file (tool configuration goes in _config/)", name)
 
     def check_software_layout(self, files: list[str]) -> None:
-        """ADR-0028: software (KB-REPO-028), robot (KB-REPO-029) and assets (KB-REPO-030) repositories."""
-        if self.kind not in ("software", "robot", "assets"):
+        """ADR-0028 and ADR-0031: software (KB-REPO-028), robot (029), assets (030) and gateware (035) repositories."""
+        if self.kind not in ("software", "robot", "assets", "gateware"):
             return
-        rule, check = {"software": "KB-REPO-028", "robot": "KB-REPO-029", "assets": "KB-REPO-030"}[self.kind], "repo-layout"
-        dirs = {"software": SW_ROOT_DIRS, "robot": ROBOT_ROOT_DIRS, "assets": ASSETS_ROOT_DIRS}[self.kind]
+        rule, check = {"software": "KB-REPO-028", "robot": "KB-REPO-029", "assets": "KB-REPO-030",
+                       "gateware": "KB-REPO-035"}[self.kind], "repo-layout"
+        dirs = {"software": SW_ROOT_DIRS, "robot": ROBOT_ROOT_DIRS, "assets": ASSETS_ROOT_DIRS,
+                "gateware": GATEWARE_ROOT_DIRS}[self.kind]
         names = SW_ROOT_FILES if self.kind == "software" else HW_COMMON_FILES
         entries: dict[str, bool] = {}
         for f in files:
@@ -240,6 +245,10 @@ class Repo:
         self.check_lfs(files)
         if self.kind == "software" and not any(f.startswith("src/") for f in files):
             self.add(rule, check, "src/ is missing: everything shipped lives there", "src")
+        if self.kind == "gateware":
+            for part in ("src/rtl/", "src/constraints/", "tests/"):
+                if not any(f.startswith(part) for f in files):
+                    self.add(rule, check, f"{part} is missing", part.rstrip("/"))
         if self.kind == "robot" and not any(f.startswith(("cad/", "models/")) or (f.startswith("robots/") and "/cad/" in f)
                                             or (f.startswith("robots/") and "/models/" in f) for f in files):
             self.add(rule, check, "cad/ or models/ (or robots/<id>/cad, robots/<id>/models) is missing: a robot "
