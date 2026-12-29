@@ -100,7 +100,7 @@ APP_LINKS = ("firmware/hal-nefas",)
 
 def layout(repo: hc.Repo) -> list[tuple[str, str, str]]:
     """(severity, path, message) of the KB-REPO-010 and KB-REPO-011 findings."""
-    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028", "KB-REPO-029", "KB-REPO-030", "KB-REPO-031")]
+    return [(f.severity, f.path, f.message) for f in repo.findings if f.rule in ("KB-REPO-010", "KB-REPO-011", "KB-REPO-028", "KB-REPO-029", "KB-REPO-030", "KB-REPO-035", "KB-REPO-031")]
 
 
 class FirmwareLayoutTest(unittest.TestCase):
@@ -189,6 +189,15 @@ class SoftwareLayoutTest(unittest.TestCase):
     def test_software_needs_src(self):
         bad = {k: v for k, v in SOFT.items() if not k.startswith("src/")}
         self.assertEqual([p for s, p, _ in layout(run(bad)) if s == "error"], ["src"])
+
+    def test_gateware_layout(self):
+        good = {k: v for k, v in SOFT.items() if not k.startswith(("src/", "packaging/", "pyproject"))}
+        good.update({".kokeb/handbook.yml": '---\nhandbook: "1.0"\nkind: gateware\n', "src/rtl/top.v": "\n",
+                     "src/constraints/pins.csv": "\n"})
+        self.assertEqual(layout(run(good)), [])
+        bad = {**good, "firmware/a.c": "\n"}
+        del bad["src/constraints/pins.csv"]
+        self.assertEqual(sorted(p for s, p, _ in layout(run(bad)) if s == "error"), ["firmware", "src/constraints"])
 
     def test_software_layout_warns_before_its_date(self):
         bad = {**SOFT, "solidworks/a.cs": "\n"}

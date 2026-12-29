@@ -5083,6 +5083,127 @@
    ],
    "status": "proposed",
    "title": "Binary CAD and model files are Git LFS objects"
+  },
+  "KB-HDL-001": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "The behaviour is written before the logic"
+  },
+  "KB-HDL-002": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "Numbers have one source and hold over the clock's tolerance"
+  },
+  "KB-HDL-003": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "Pins come from the netlist"
+  },
+  "KB-HDL-004": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "One clock domain unless a reason is written down"
+  },
+  "KB-HDL-005": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "Outputs that move energy default to off and have one driver"
+  },
+  "KB-HDL-006": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "The simulation models the board with real delays"
+  },
+  "KB-HDL-007": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "Safety properties are proven, not only simulated"
+  },
+  "KB-HDL-008": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "A check counts after it has caught a fault"
+  },
+  "KB-HDL-009": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "A second reader checks rules and logic separately"
+  },
+  "KB-HDL-010": {
+   "area": "gateware",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "The state of the vendor build and the hardware is said plainly"
+  },
+  "KB-REPO-035": {
+   "area": "repo",
+   "enforce_from": "2027-03-01",
+   "from_level": "standard",
+   "level": "must",
+   "profiles": [
+    "gateware"
+   ],
+   "status": "proposed",
+   "title": "A gateware repository has the gateware layout"
   }
  },
  "source": "kokeb-labs/handbook rules, exported by checks/handbook.py"
