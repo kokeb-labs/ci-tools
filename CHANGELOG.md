@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-29
+
 ### Fixed
 
 - `ru-misra` with `cross: false` failed with "the host scan produced no results": a lone artifact is unpacked without
