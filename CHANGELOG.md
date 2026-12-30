@@ -20,6 +20,9 @@ that heading.
 - `ru-misra`: clang-tidy is given each source file once. A file the build compiles several times was analysed once
   per compile command for every compile command (k times k). The same commands are analysed and the findings are
   unchanged; the clang-tidy step is up to 6 times shorter.
+- `ru-misra`: validated clang-tidy configurations that can share a call now do (30 configurations in 8 calls per
+  file). The validation suite runs the same grouped calls and fails when a check reports anything different from what
+  it reports alone, so this is a re-validation of the tool. A clang-tidy process killed by a signal now fails the scan.
 
 ## [1.34.0] - 2026-12-29
 
