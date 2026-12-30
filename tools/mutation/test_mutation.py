@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -122,6 +123,36 @@ class Report(unittest.TestCase):
         self.assertIn("kill_rate=100.0", out)
         self.assertEqual(self.report({"a": "killed", "b": "missing"}, "standard")[0], 1)
         self.assertEqual(self.report({"a": "killed", "b": "broken"}, "high")[0], 1)
+
+
+class ProcessGroup(unittest.TestCase):
+    # A child that would run for a minute, started by a command that prints its pid and then waits or returns.
+    CHILD = "import subprocess, sys; print(subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])" \
+            ".pid, flush=True); "
+
+    def assert_gone(self, pid: int) -> None:
+        for _ in range(100):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.05)
+        self.fail(f"process {pid} is still running")
+
+    def sh(self, code: str, timeout: float) -> tuple[int, str]:
+        return mutate.Worker.sh(None, [sys.executable, "-c", self.CHILD + code], timeout=timeout)
+
+    def test_a_timeout_kills_the_children_too(self):
+        rc, out = self.sh("import time; time.sleep(60)", 3)
+        self.assertEqual(rc, -999)
+        self.assert_gone(int(out))
+
+    def test_nothing_outlives_a_command_that_returns(self):
+        # The child holds the pipe, so its output is redirected as ctest does for a test.
+        code = self.CHILD.replace("time.sleep(60)'])", "time.sleep(60)'], stdout=-3, stderr=-3)")
+        rc, out = mutate.Worker.sh(None, [sys.executable, "-c", code], timeout=30)
+        self.assertEqual(rc, 0)
+        self.assert_gone(int(out))
 
 
 class ChangedOnly(unittest.TestCase):

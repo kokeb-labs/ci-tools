@@ -15,6 +15,12 @@ that heading.
 
 ## [Unreleased]
 
+### Fixed
+
+- `ru-mutation`: a mutant that timed out could leave its test processes running, taking a core from every mutant after
+  it. Each build and test command now runs in its own process group, which is killed when the command ends or times
+  out. Verdicts do not change.
+
 ## [1.34.0] - 2026-12-29
 
 ### Fixed
