@@ -275,6 +275,41 @@ class Extraction(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("not built", r.stdout)
 
+# Stands in for clang-tidy: logs the file it was given and reports one finding in it.
+FAKE_TIDY = textwrap.dedent("""\
+    #!{python}
+    import sys
+    with open({log!r}, "a") as fh:
+        fh.write(sys.argv[-1] + "\\n")
+    print(sys.argv[-1] + ":3:1: warning: found [some-check]")
+    """)
+
+
+class Tidy(unittest.TestCase):
+    def test_a_file_built_several_times_is_analysed_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = os.path.realpath(d)
+            log, out = os.path.join(d, "log"), os.path.join(d, "tidy.json")
+            fake = os.path.join(d, "clang-tidy")
+            with open(fake, "w", encoding="utf-8") as fh:
+                fh.write(FAKE_TIDY.format(python=sys.executable, log=log))
+            os.chmod(fake, 0o700)
+            compdb = os.path.join(d, "compile_commands.json")
+            with open(compdb, "w", encoding="utf-8") as fh:
+                json.dump([{"directory": d, "file": f, "command": f"c++ -DN={n} -c {f}"}
+                           for n, f in enumerate(["a.cpp", "b.cpp", "a.cpp", "a.cpp"])], fh)
+            configs = os.path.join(d, "configs.json")
+            with open(configs, "w", encoding="utf-8") as fh:
+                json.dump([{"check": "some-check", "guidelines": ["Rule 1.1.1"]}], fh)
+            r = run("tidy", "--compdb", compdb, "--configs", configs, "--clang-tidy", fake, "--repo", d,
+                    "--out", out)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            with open(log, encoding="utf-8") as fh:
+                self.assertEqual(sorted(fh.read().split()), [os.path.join(d, "a.cpp"), os.path.join(d, "b.cpp")])
+            with open(out, encoding="utf-8") as fh:
+                self.assertEqual([(x["file"], x["line"]) for x in json.load(fh)], [("a.cpp", 3), ("b.cpp", 3)])
+
+
 class BuildParallel(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

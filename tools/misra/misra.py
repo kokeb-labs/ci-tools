@@ -416,6 +416,10 @@ def cmd_tidy(a) -> int:
     with open(a.configs, encoding="utf-8") as fh:
         configs = json.load(fh)
     units = [u["file"] for u in compdb_units(a.compdb, paths, None)]
+    # `clang-tidy -p` runs every compile command of the file it is given, so each file is named once: a file built k
+    # times would otherwise be analysed k times k. A file keeps its last place, which decides the message kept when
+    # several translation units report the same line.
+    files = list(dict.fromkeys(reversed(units)))[::-1]
     pattern = re.compile(r"^([^\n:]+):(\d+):\d+: (?:warning|error): (.*?) \[([^\]\n]+)\]$", re.M)
     header_filter = "^" + re.escape(root) + "/(" + "|".join(re.escape(p) for p in paths) + ")/" if paths else ".*"
 
@@ -428,7 +432,7 @@ def cmd_tidy(a) -> int:
                             unit], capture_output=True, text=True)
         return cfg, r.stdout + r.stderr
 
-    jobs = [(c, u) for c in configs for u in units]
+    jobs = [(c, f) for c in configs for f in files]
     findings = {}
     with cf.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
         for cfg, out in ex.map(run, jobs):
@@ -444,8 +448,8 @@ def cmd_tidy(a) -> int:
                                    "line": int(m.group(2)), "message": m.group(3), "deviated": False}
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(sorted(findings.values(), key=lambda x: (x["guideline"], x["file"], x["line"])), fh, indent=1)
-    print(f"clang-tidy: {len(configs)} validated configuration(s) over {len(units)} translation unit(s), "
-          f"{len(findings)} finding(s)")
+    print(f"clang-tidy: {len(configs)} validated configuration(s) over {len(units)} translation unit(s) "
+          f"of {len(files)} file(s), {len(findings)} finding(s)")
     return 0
 
 
