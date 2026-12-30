@@ -15,6 +15,13 @@ that heading.
 
 ## [Unreleased]
 
+### Changed
+
+- `ru-host-quality`: the fuzz targets run in parallel, one per runner core, each for the same number of seconds as
+  before and with its own log. Two targets with the same file name are now refused.
+- `ru-host-quality`: apt runs only for a tool the runner image does not have, so an image that has them no longer
+  waits on the Ubuntu mirrors.
+
 ## [1.34.0] - 2026-12-29
 
 ### Fixed
