@@ -15,6 +15,11 @@ that heading.
 
 ## [Unreleased]
 
+### Added
+
+- `ru-mutation`: input `first_tests` (default empty: no change). A mutant builds and runs the test program of its own
+  part first, and everything only when that program does not kill it.
+
 ## [1.34.0] - 2026-12-29
 
 ### Fixed

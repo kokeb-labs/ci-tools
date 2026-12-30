@@ -124,6 +124,36 @@ class Report(unittest.TestCase):
         self.assertEqual(self.report({"a": "killed", "b": "broken"}, "high")[0], 1)
 
 
+class FirstTests(unittest.TestCase):
+    def test_the_longest_prefix_wins(self):
+        first = mutate.parse_first_tests("lib/=lib_tests  lib/dma/=dma_tests")
+        self.assertEqual(mutate.first_test_of("lib/dma/a.hpp", first), "dma_tests")
+        self.assertEqual(mutate.first_test_of("lib/a.hpp", first), "lib_tests")
+        self.assertEqual(mutate.first_test_of("src/a.cpp", first), "")
+        for bad in ("lib/", "=t", "lib/=", "lib/=a;b"):
+            with self.assertRaises(ValueError):
+                mutate.parse_first_tests(bad)
+
+    @unittest.skipUnless(shutil.which("cmake") and shutil.which("ninja"), "needs CMake and Ninja")
+    def test_the_verdicts_are_those_of_a_full_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = os.path.join(d, "m.json")
+            cli("list", "--root", FIXTURE, "--mode", "generated", "--paths", "src", "--out", m)
+            doc = jload(m)
+            doc["mutants"] = [x for x in doc["mutants"] if x["line"] < 14]  # Clamp() only: Step()'s loop for ever
+            jdump(doc, m)
+            verdicts = []
+            for first in ("", "src/=limits_test"):
+                out = os.path.join(d, "r.json")
+                r = cli("run", "--root", FIXTURE, "--mutants", m, "--first-tests", first, "--out", out)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                verdicts.append({x["id"]: x["status"] for x in jload(out)["results"]})
+            self.assertEqual(verdicts[0], verdicts[1])
+            self.assertIn("survived", verdicts[0].values())
+            r = cli("run", "--root", FIXTURE, "--mutants", m, "--first-tests", "src/=limits", "--out", out)
+            self.assertEqual(r.returncode, 2, r.stdout)  # a target without a test of its name
+
+
 class ChangedOnly(unittest.TestCase):
     DIFF = (
         "diff --git a/src/limits.cpp b/src/limits.cpp\n--- a/src/limits.cpp\n+++ b/src/limits.cpp\n"
