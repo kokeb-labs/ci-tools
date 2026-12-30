@@ -383,9 +383,10 @@ def cmd_extraction(a) -> int:
 # --- clang-tidy configurations from the validation suite ------------------------------------------------------
 
 
-def cmd_tidy_configs(a) -> int:
+def tidy_configs(roots: list[str]) -> list[dict]:
+    """The distinct clang-tidy configurations of the validation cases, each with the guidelines it decides."""
     configs = {}
-    for root in a.cases:
+    for root in roots:
         for d in sorted(os.listdir(root)):
             p = os.path.join(root, d, "case.yml")
             if not os.path.isfile(p):
@@ -401,10 +402,43 @@ def cmd_tidy_configs(a) -> int:
             if spec["guideline"] not in c["guidelines"]:
                 c["guidelines"].append(spec["guideline"])
             c["cases"].append(d)
+    return list(configs.values())
+
+
+def cmd_tidy_configs(a) -> int:
+    configs = tidy_configs(a.cases)
     with open(a.out, "w", encoding="utf-8") as fh:
-        json.dump(list(configs.values()), fh, indent=1)
+        json.dump(configs, fh, indent=1)
     print(f"{len(configs)} validated clang-tidy configuration(s)")
     return 0
+
+
+def tidy_groups(configs: list[dict]) -> list[list[dict]]:
+    """The configurations each clang-tidy call carries. One call can carry configurations that share the extra
+    configuration keys and do not give one check two sets of options. An option that does not name its own check
+    could change another check, so its configuration runs alone. The validation suite runs these same groups."""
+    groups, keys = [], []
+    for cfg in configs:
+        check, opts, extra = cfg["check"], cfg.get("options") or {}, cfg.get("config") or {}
+        shares = all(k.startswith(f"{check}.") for k in opts)
+        for group, key in zip(groups, keys):
+            if shares and key is not None and key[0] == extra and key[1].get(check, opts) == opts:
+                key[1][check] = opts
+                group.append(cfg)
+                break
+        else:
+            groups.append([cfg])
+            keys.append((extra, {check: opts}) if shares else None)
+    return groups
+
+
+def tidy_config(group: list[dict], header_filter: str) -> str:
+    """The --config of the clang-tidy call for one group."""
+    checks = list(dict.fromkeys(c["check"] for c in group))
+    options = {k: (str(v).lower() if isinstance(v, bool) else str(v))
+               for c in group for k, v in (c.get("options") or {}).items()}
+    return json.dumps({"Checks": ",".join(["-*", *checks]), "WarningsAsErrors": "",
+                       "HeaderFilterRegex": header_filter, **(group[0].get("config") or {}), "CheckOptions": options})
 
 
 def cmd_tidy(a) -> int:
@@ -416,37 +450,48 @@ def cmd_tidy(a) -> int:
     with open(a.configs, encoding="utf-8") as fh:
         configs = json.load(fh)
     units = [u["file"] for u in compdb_units(a.compdb, paths, None)]
+    # `clang-tidy -p` runs every compile command of the file it is given, so each file is named once: a file built k
+    # times would otherwise be analysed k times k. A file keeps its last place, which decides the message kept when
+    # several translation units report the same line.
+    files = list(dict.fromkeys(reversed(units)))[::-1]
     pattern = re.compile(r"^([^\n:]+):(\d+):\d+: (?:warning|error): (.*?) \[([^\]\n]+)\]$", re.M)
     header_filter = "^" + re.escape(root) + "/(" + "|".join(re.escape(p) for p in paths) + ")/" if paths else ".*"
 
     def run(job):
-        cfg, unit = job
-        conf = {"Checks": f"-*,{cfg['check']}", "WarningsAsErrors": "", "HeaderFilterRegex": header_filter,
-                **cfg.get("config", {}), "CheckOptions": {k: (str(v).lower() if isinstance(v, bool) else str(v))
-                                                         for k, v in (cfg.get("options") or {}).items()}}
-        r = subprocess.run([a.clang_tidy, "--quiet", f"--config={json.dumps(conf)}", "-p", os.path.dirname(a.compdb),
-                            unit], capture_output=True, text=True)
-        return cfg, r.stdout + r.stderr
+        group, unit = job
+        r = subprocess.run([a.clang_tidy, "--quiet", f"--config={tidy_config(group, header_filter)}", "-p",
+                            os.path.dirname(a.compdb), unit], capture_output=True, text=True)
+        return group, unit, r.returncode, r.stdout + r.stderr
 
-    jobs = [(c, u) for c in configs for u in units]
-    findings = {}
+    groups = tidy_groups(configs)
+    jobs = [(g, f) for g in groups for f in files]
+    findings, crashed = {}, []
     with cf.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
-        for cfg, out in ex.map(run, jobs):
+        for group, unit, code, out in ex.map(run, jobs):
+            if code < 0:
+                crashed.append((unit, code, [c["check"] for c in group]))
             for m in pattern.finditer(out):
                 f = os.path.relpath(os.path.normpath(os.path.join(root, m.group(1))), root)
-                if cfg["check"] not in [x.strip() for x in m.group(4).split(",")] or not under(f, paths):
+                if not under(f, paths):
                     continue
-                if cfg.get("message") and not re.search(cfg["message"], m.group(3)):
-                    continue  # the check reports more than the guideline; only these messages decide it
-                for g in cfg["guidelines"]:
-                    k = (g, cfg["check"], f, int(m.group(2)))
-                    findings[k] = {"tool": "clang-tidy", "query": cfg["check"], "guideline": g, "file": f,
-                                   "line": int(m.group(2)), "message": m.group(3), "deviated": False}
+                names = [x.strip() for x in m.group(4).split(",")]
+                for cfg in group:
+                    if cfg["check"] not in names:
+                        continue
+                    if cfg.get("message") and not re.search(cfg["message"], m.group(3)):
+                        continue  # the check reports more than the guideline; only these messages decide it
+                    for g in cfg["guidelines"]:
+                        k = (g, cfg["check"], f, int(m.group(2)))
+                        findings[k] = {"tool": "clang-tidy", "query": cfg["check"], "guideline": g, "file": f,
+                                       "line": int(m.group(2)), "message": m.group(3), "deviated": False}
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(sorted(findings.values(), key=lambda x: (x["guideline"], x["file"], x["line"])), fh, indent=1)
-    print(f"clang-tidy: {len(configs)} validated configuration(s) over {len(units)} translation unit(s), "
-          f"{len(findings)} finding(s)")
-    return 0
+    for unit, code, checks in crashed:
+        emit("error", f"clang-tidy was killed by signal {-code} on {os.path.relpath(unit, root)} "
+                      f"with {', '.join(checks)}: the scan is incomplete")
+    print(f"clang-tidy: {len(configs)} validated configuration(s) in {len(groups)} call(s) per file over {len(units)} translation unit(s) "
+          f"of {len(files)} file(s), {len(findings)} finding(s)")
+    return 1 if crashed else 0
 
 
 def cmd_cppcheck(a) -> int:
