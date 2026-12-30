@@ -1,0 +1,107 @@
+---
+name: 🔗 Traceability self-test
+
+# Called by ci-self.yml, so the required "CI gate" covers it.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # Two JUnit files of the fixture: every linked test passes in gcc.xml, one fails in failing.xml.
+  junit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: selftest-trace-junit-pass
+          path: tests/fixtures/traceability/junit/gcc.xml
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: selftest-trace-junit-both
+          path: tests/fixtures/traceability/junit
+          retention-days: 7
+
+  links:
+    uses: ./.github/workflows/ru-traceability.yml
+    permissions:
+      contents: read
+    with:
+      root: tests/fixtures/traceability
+      code_paths: src
+
+  pass:
+    needs: junit
+    uses: ./.github/workflows/ru-traceability.yml
+    permissions:
+      contents: read
+    with:
+      root: tests/fixtures/traceability
+      code_paths: src
+      junit_artifact: selftest-trace-junit-pass
+      artifact_name: selftest-traceability-pass
+
+  # A failed test and an artifact that does not exist, both report only.
+  failing:
+    needs: junit
+    uses: ./.github/workflows/ru-traceability.yml
+    permissions:
+      contents: read
+    with:
+      root: tests/fixtures/traceability
+      code_paths: src
+      junit_artifact: selftest-trace-junit-both
+      enforce: false
+      artifact_name: selftest-traceability-failing
+
+  missing:
+    uses: ./.github/workflows/ru-traceability.yml
+    permissions:
+      contents: read
+    with:
+      root: tests/fixtures/traceability
+      code_paths: src
+      junit_artifact: selftest-trace-junit-none
+      enforce: false
+      artifact_name: selftest-traceability-missing
+
+  outputs-checked:
+    needs: [links, pass, failing, missing]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The findings and results are the fixture's
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          got = {name: tuple(job["outputs"].get(k, "") for k in ("requirements", "linked", "findings", "rules", "result"))
+                 for name, job in json.loads(os.environ["NEEDS"]).items()}
+          print(got)
+          assert got == {
+              "links": ("3", "3", "0", "", "not run"),
+              "pass": ("3", "3", "0", "", "pass"),
+              "failing": ("3", "3", "2", "TRACE-013", "fail"),
+              "missing": ("3", "3", "1", "TRACE-011", "not run"),
+          }, got
+          PY
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: selftest-traceability-pass
+          path: out
+      - name: The matrix carries the results and the commit
+        run: |
+          set -euo pipefail
+          grep -qF '| [REQ-DEMO-001](#req-demo-001) | pass | not run |' out/verification.md
+          grep -qE '^- Commit: [0-9a-f]{40}$' out/verification.md
+          jq -e '[.requirements[].hardware] | unique == ["not run"]' out/verification.json >/dev/null

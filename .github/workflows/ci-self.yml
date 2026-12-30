@@ -152,6 +152,9 @@ jobs:
       - name: Unit tests for ru-pin-hygiene's checks (fake GitHub API, scratch repositories)
         run: python tools/pins/test_pins.py
 
+      - name: Unit tests for ru-traceability's checker (one failing example per rule)
+        run: python tools/traceability/test_traceability.py
+
       - name: Unit tests for ru-layering's checker (fixtures, target graph, symbols, denylist, poison headers)
         run: python tools/layering/test_layering.py
 
@@ -385,6 +388,12 @@ jobs:
     permissions:
       contents: read
 
+  selftest-traceability:
+    name: Self-test requirements traceability
+    uses: ./.github/workflows/ci-traceability.yml
+    permissions:
+      contents: read
+
   selftest-catalog:
     name: Self-test catalogue
     uses: ./.github/workflows/ci-catalog.yml
@@ -416,6 +425,7 @@ jobs:
       - selftest-mutation
       - selftest-pin-hygiene
       - selftest-layering
+      - selftest-traceability
       - selftest-catalog
     if: always()
     uses: ./.github/workflows/ru-ci-gate.yml

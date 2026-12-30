@@ -1,0 +1,33 @@
+---
+# Fixture of ru-traceability's self-test: a component with a safety requirement and a compile-fail test.
+schema: kokeb.requirements/1
+component: DEMO
+approval:
+  by: null
+  date: null
+requirements:
+  - id: REQ-DEMO-001
+    version: 1
+    topic: Reading
+    text: A reading outside the window is an error; it is never limited to the window edge.
+    source: "Fixture datasheet, 3.2, p. 9"
+    safety: true
+    failure: A wrong value is taken as valid.
+    verify: [test]
+    status: proposed
+  - id: REQ-DEMO-002
+    version: 2
+    topic: Reading
+    text: A failed reading returns the value zero.
+    source: Design decision
+    safety: false
+    verify: [test]
+    status: proposed
+  - id: REQ-DEMO-003
+    version: 1
+    topic: Port
+    text: A port without a delay does not compile.
+    source: Design decision
+    safety: false
+    verify: [test]
+    status: proposed

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="fixture" tests="2" failures="1" disabled="0" skipped="0">
+	<testcase name="demo_host_tests" classname="demo_host_tests" time="0.1" status="fail">
+		<system-out>[ RUN  ] A reading one step outside the window is "OutputLow", one inside is not
+[  OK  ] A reading one step outside the window is "OutputLow", one inside is not
+[ RUN  ] A failed reading is zero
+[ FAIL ] A failed reading is zero
+[ RUN  ] No requirement names this one
+[  OK  ] No requirement names this one
+3 test cases, 1 failed
+</system-out>
+	</testcase>
+	<testcase name="demo_compile_fail_no_delay" classname="demo_compile_fail_no_delay" time="0.1" status="run">
+		<system-out>error: missing</system-out>
+	</testcase>
+</testsuite>

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -126,6 +127,31 @@ class ReleaseAssets(unittest.TestCase):
         with self.assertRaises(SystemExit):
             release_assets.main(["--tag", "v1.2.0", "--out", str(Path(self.tmp.name) / "d"),
                                  "--firmware", str(b.parent.parent)])
+
+    def test_evidence_is_one_zip_per_named_artifact(self):
+        evidence = Path(self.tmp.name) / "evidence"
+        for name in ("traceability", "misra-report", "not-named"):
+            (evidence / name / "sub").mkdir(parents=True)
+            (evidence / name / "sub" / "report.json").write_text(name)
+        out = Path(self.tmp.name) / "dist"
+        args = ["--tag", "v1.2.0", "--out", str(out), "--evidence", str(evidence), "--evidence-names"]
+        self.assertEqual(release_assets.main([*args, "traceability misra-report"]), 0)
+        zips = ["demo-1.2.0-evidence-misra-report.zip", "demo-1.2.0-evidence-traceability.zip"]
+        self.assertEqual(sorted(p.name for p in out.glob("*.zip")), zips)
+        with zipfile.ZipFile(out / zips[1]) as zf:
+            self.assertEqual(zf.read("sub/report.json"), b"traceability")
+        sums, sbom = (out / "SHA256SUMS").read_text(), (out / "demo-1.2.0.spdx.json").read_text()
+        for name in zips:
+            self.assertIn(name, sums)
+            self.assertIn(name, sbom)
+
+    def test_missing_or_empty_evidence_fails(self):
+        evidence = Path(self.tmp.name) / "evidence"
+        (evidence / "empty").mkdir(parents=True)
+        for name in ("empty", "missing"):
+            with self.assertRaisesRegex(SystemExit, f"evidence artifact {name}"):
+                release_assets.main(["--tag", "v1.2.0", "--out", str(Path(self.tmp.name) / "dist"),
+                                     "--evidence", str(evidence), "--evidence-names", name])
 
     def test_missing_tag_fails(self):
         self.assertEqual(release_assets.main(["--tag", "v9.9.9", "--out", str(Path(self.tmp.name) / "d")]), 1)
