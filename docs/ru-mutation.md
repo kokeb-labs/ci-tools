@@ -51,6 +51,22 @@ Comments, string and character literals and preprocessor lines are never edited,
 written with a space on each side, so template brackets, `->`, `<<` and `>>` stay as they are. A generated mutant's
 id hashes its file, operator and line text, so it survives unrelated edits and can be listed as equivalent.
 
+## A part's own tests first
+
+A mutant in a widely included header rebuilds most of the tests, yet the tests of its own part usually kill it. Name
+them in `first_tests`, and a mutant builds and runs that one program first:
+
+```yaml
+    with:
+      first_tests: "lib/utils/=utils_tests lib/dma/=dma_tests"
+```
+
+Each word is `path-prefix=test-program`: a CMake target and the ctest test of the same name. The longest matching
+prefix wins. A mutant the program does not kill gets the full build and every test, so a survivor has always passed
+everything. The unedited tree must pass each named program first, or the shard stops. One verdict can differ from a run
+without the input: a mutant that a part's tests kill but that does not compile in another part counts as killed, not as
+`compile_error`.
+
 ## Equivalents file
 
 ```yaml
@@ -120,6 +136,7 @@ every mutant runs.
 | `cmake_args` | string | empty | Configure arguments that build the tests (for example -DMYLIB_BUILD_TESTS=ON) |
 | `build_target` | string | empty | Target built for each mutant; empty builds all |
 | `ctest_args` | string | empty | Extra ctest arguments, e.g. -L unit to run only the fast tests |
+| `first_tests` | string | empty | Space-separated path-prefix=test-program words (a CMake target and the ctest test of the same name; the longest prefix wins). A mutant under the prefix builds and runs that program first, and everything only when the program does not kill it. Empty: every mutant builds and runs everything. |
 | `compiler` | string | `gcc` | gcc or clang, the version of tools/misra/toolchain.json |
 | `max_mutants` | string | `0` | Most mutants run (a stable sample by id); 0 runs every one |
 | `shards` | string | `1` | Parallel jobs the mutants are split into |

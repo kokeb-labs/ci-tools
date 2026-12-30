@@ -15,6 +15,10 @@ that heading.
 
 ## [Unreleased]
 
+### Added
+
+- `ru-mutation`: input `first_tests` (default empty: no change). A mutant builds and runs the test program of its own
+  part first, and everything only when that program does not kill it.
 ### Changed
 
 - `ru-mutation`: the shards are balanced. Mutants are dealt out in source order instead of by a hash of their id, so

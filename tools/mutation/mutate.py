@@ -6,7 +6,8 @@ finding. Standard library only (PyYAML for a YAML equivalents file).
                    [--equivalents FILE] [--max N] [--changed-since REF [--changed-scope lines|files]]
                    [--changed-diff FILE] --out MUTANTS_JSON
   mutate.py run    --root DIR --mutants MUTANTS_JSON [--shard I --shards N] [--workers N] [--build-parallel N]
-                   [--cmake-args ARGS] [--source-dir DIR] [--build-target T] [--ctest-args ARGS] [--timeout-factor F]
+                   [--cmake-args ARGS] [--source-dir DIR] [--build-target T] [--ctest-args ARGS]
+                   [--first-tests "PREFIX=TEST ..."] [--timeout-factor F]
                    --out RESULTS_JSON
   mutate.py report --mutants MUTANTS_JSON --results DIR_OR_FILE ... [--level standard|high] [--threshold PCT]
                    [--report-dir DIR] [--summary FILE] [--github-output FILE] [--enforce true|false]
@@ -40,6 +41,10 @@ the shard: apply the edit, build incrementally, ctest with a timeout of --timeou
 30 s), restore the file. Verdicts: killed (a test failed or timed out, or a static_assert fired), survived (every
 test passed), compile_error (a generated edit that does not compile: excluded from the score), broken (a catalogue
 edit whose old text is not in the file, or that does not compile: the catalogue drifted from the code).
+
+--first-tests names the test program of a part: a mutant under PREFIX first builds and runs TEST alone (a target and
+the ctest test of the same name), and is killed when that fails. A mutant that TEST does not kill gets the full build
+and every test, so a survivor has always passed everything.
 
 report: kill rate = killed / (killed + survived). level high requires 100 % and no broken mutant; standard requires
 80 %; --threshold overrides the percentage. Writes mutation-report.json (the mutation-testing-elements schema,
@@ -415,6 +420,21 @@ def copy_tree(src: str, dst: str) -> None:
     shutil.copytree(src, dst, ignore=ignore, symlinks=True)
 
 
+def parse_first_tests(text: str) -> dict[str, str]:
+    first = {}
+    for word in text.split():
+        prefix, sep, target = word.partition("=")
+        if not (prefix and sep and re.fullmatch(r"[A-Za-z0-9_.+-]+", target)):
+            raise ValueError(f"first_tests: '{word}' is not path-prefix=test-program")
+        first[prefix] = target
+    return first
+
+
+def first_test_of(path: str, first: dict[str, str]) -> str:
+    """The test program of the longest prefix of the path; empty when none matches."""
+    return first[max(hits, key=len)] if (hits := [p for p in first if path.startswith(p)]) else ""
+
+
 def kill_group(pgid: int) -> None:
     try:
         os.killpg(pgid, signal.SIGKILL)
@@ -452,16 +472,25 @@ class Worker:
         rc, out = self.sh(cmd + shlex.split(self.a.cmake_args))
         return rc == 0, out
 
-    def build_cmd(self) -> list[str]:
+    def build_cmd(self, target: str = "") -> list[str]:
         cmd = ["cmake", "--build", self.build, "--parallel", str(self.a.build_parallel)]
-        if self.a.build_target:
-            cmd += ["--target", self.a.build_target]
+        target = target or self.a.build_target
+        if target:
+            cmd += ["--target", target]
         return cmd
 
     def test_cmd(self, timeout: float) -> list[str]:
         return ["ctest", "--test-dir", self.build, "--output-on-failure", "--no-tests=error", "--stop-on-failure",
                 "--timeout", str(int(timeout)), "--parallel", str(self.a.build_parallel)] + shlex.split(
                     self.a.ctest_args)
+
+    def first_test(self, target: str) -> tuple[bool, int, str]:
+        """Build one test program and run the test of the same name: (it built, ctest's exit code, output)."""
+        rc, out = self.sh(self.build_cmd(target), timeout=max(600.0, self.timeout * 4))
+        if rc != 0:
+            return False, rc, out
+        rc, out = self.sh(self.test_cmd(self.timeout) + ["-R", f"^{re.escape(target)}$"], timeout=self.timeout + 60)
+        return True, rc, out
 
     def baseline(self) -> tuple[bool, str]:
         ok, out = self.configure()
@@ -476,6 +505,11 @@ class Worker:
         if rc != 0:
             return False, "tests failed:\n" + out[-4000:]
         self.timeout = max(30.0, elapsed * self.a.timeout_factor)
+        # A first test that cannot run would count as a kill of every mutant it is given.
+        for target in sorted(set(self.a.first.values())):
+            built, rc, out = self.first_test(target)
+            if not built or rc != 0:
+                return False, f"first_tests: {target} does not build and pass on its own:\n" + out[-4000:]
         return True, f"baseline passed in {elapsed:.1f} s; mutant test timeout {self.timeout:.0f} s"
 
     def mutate(self, m: dict) -> dict:
@@ -504,6 +538,13 @@ class Worker:
         try:
             with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as fh:
                 fh.write(edited)
+            first = first_test_of(m["file"], self.a.first)
+            if first:
+                # Most mutants die in the tests of their own part: only one that does not needs everything.
+                built, rc, out = self.first_test(first)
+                if built and rc != 0:
+                    res.update(status="killed", note="timed out" if rc == -999 else f"failed: {first}")
+                    return res
             rc, out = self.sh(self.build_cmd(), timeout=max(600.0, self.timeout * 4))
             if rc != 0:
                 if "static_assert" in out or "static assertion" in out:
@@ -768,6 +809,7 @@ def main() -> int:
     p.add_argument("--source-dir", default=".")
     p.add_argument("--build-target", default="")
     p.add_argument("--ctest-args", default="")
+    p.add_argument("--first-tests", default="", help="path-prefix=test-program words: run before everything else")
     p.add_argument("--timeout-factor", type=float, default=3.0)
     p.add_argument("--work-dir", default="")
     p.add_argument("--out", required=True)
@@ -786,6 +828,11 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "run" and not (0 <= a.shard < a.shards):
         ap.error("--shard must be in [0, --shards)")
+    if a.cmd == "run":
+        try:
+            a.first = parse_first_tests(a.first_tests)
+        except ValueError as e:
+            ap.error(str(e))
     return {"list": cmd_list, "run": cmd_run, "report": cmd_report, "selftest": cmd_selftest}[a.cmd](a)
 
 
