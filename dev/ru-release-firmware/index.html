@@ -614,6 +614,8 @@
       
         
       
+        
+      
     
     
     
@@ -839,6 +841,17 @@
     <span class="md-ellipsis">
       
         Release only after CI passed on the tag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#attach-the-verification-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attach the verification evidence
       
     </span>
   </a>
@@ -1320,6 +1333,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#attach-the-verification-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attach the verification evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#move-from-ru-release-with-artifacts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1441,7 +1465,7 @@
 <h1 id="ru-release-firmware">ru-release-firmware<a class="headerlink" href="#ru-release-firmware" title="Permanent link">&para;</a></h1>
 <p>Create a GitHub Release for a tag and attach the firmware that <code>ru-build</code> built and tested for the same commit,
 in public and private repositories.</p>
-<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/45eb0c5cec00bc1b625587458a2cda269d33f11c/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a></p>
+<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/f590179b5bbfbf5daa463cfc14472523167b988a/.github/workflows/ru-release-firmware.yml"><code>.github/workflows/ru-release-firmware.yml</code></a></p>
 <p>It replaces <a href="../ru-release-with-artifacts/"><code>ru-release-with-artifacts</code></a>, with the same inputs and behaviour. The
 difference is one permission: its job asks for <code>actions: read</code> as well as <code>contents: write</code>, so it can find the
 tagged commit's CI run in a private repository.</p>
@@ -1488,15 +1512,22 @@ without) a green build. Trigger it from the finished CI run instead, and pass th
 </span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">      </span><span class="nt">fail_on_no_artifacts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 <p>The workflow checks that the tag points to <code>commit</code> before it releases anything.</p>
+<h2 id="attach-the-verification-evidence">Attach the verification evidence<a class="headerlink" href="#attach-the-verification-evidence" title="Permanent link">&para;</a></h2>
+<p>CI artifacts expire; a release does not. Name the reports of the tagged commit's run and each is attached as one zip,
+with its checksum in <code>SHA256SUMS</code>:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">      </span><span class="nt">evidence_artifacts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;-</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">        </span><span class="no">traceability host-quality-reports-coverage misra-report mutation-report</span>
+</span></code></pre></div>
 <h2 id="move-from-ru-release-with-artifacts">Move from ru-release-with-artifacts<a class="headerlink" href="#move-from-ru-release-with-artifacts" title="Permanent link">&para;</a></h2>
 <p>Change two lines in the calling workflow: the file name in <code>uses:</code>, and <code>actions: read</code> next to
 <code>contents: write</code> in its permissions. The inputs are the same, so <code>with:</code> stays as it is.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">release</span><span class="p">:</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kokeb-labs/ci-tools/.github/workflows/ru-release-firmware.yml@v1</span><span class="w">   </span><span class="c1"># was ru-release-with-artifacts.yml</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">permissions</span><span class="p">:</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">actions</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span><span class="w">                                                          </span><span class="c1"># new</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">release</span><span class="p">:</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kokeb-labs/ci-tools/.github/workflows/ru-release-firmware.yml@v1</span><span class="w">   </span><span class="c1"># was ru-release-with-artifacts.yml</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">permissions</span><span class="p">:</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">actions</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span><span class="w">                                                          </span><span class="c1"># new</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
 </span></code></pre></div>
 <h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">&para;</a></h2>
 <!-- generated: inputs-ru-release-firmware -->
@@ -1552,6 +1583,12 @@ without) a green build. Trigger it from the finished CI run instead, and pass th
 <td>empty</td>
 <td>Commit whose CI artifacts are released, and that the release tag must point to. Empty: github.sha. A caller triggered by workflow_run passes github.event.workflow_run.head_sha, because github.sha is then the default branch's head, not the tagged commit.</td>
 </tr>
+<tr>
+<td><code>evidence_artifacts</code></td>
+<td>string</td>
+<td>empty</td>
+<td>Space-separated exact names of verification artifacts of the same CI run (test results, coverage, static analysis, traceability): each is attached as one zip, and a missing one fails the release. Empty: none.</td>
+</tr>
 </tbody>
 </table>
 <!-- /generated -->
@@ -1604,6 +1641,10 @@ for <code>tag_name</code> (default: the pushed tag) with generated notes and tho
 <td>One per firmware artifact: for each ESP-IDF build in it, <code>flasher_args.json</code>, <code>flash_args</code>, every file they flash (bootloader, partition table, app) and the app's <code>.elf</code> and <code>.map</code>, at their build paths. An artifact with no <code>flasher_args.json</code> is zipped whole, with a warning.</td>
 </tr>
 <tr>
+<td><code>as5047u-1.2.0-evidence-&lt;artifact&gt;.zip</code></td>
+<td>One per name in <code>evidence_artifacts</code>: that verification report of the same CI run, zipped whole. A release that cannot find one of them fails.</td>
+</tr>
+<tr>
 <td><code>SHA256SUMS</code></td>
 <td>SHA-256 of every other file, in <code>sha256sum -c</code> format.</td>
 </tr>
@@ -1613,8 +1654,8 @@ for <code>tag_name</code> (default: the pushed tag) with generated notes and tho
 1.7.0 did, attached thousands of files (an ESP-IDF build folder holds about 1,500), let files with the same name
 in Debug and Release overwrite each other, and could pass GitHub's limit of 1,000 files per release.</p>
 <h3 id="check-a-download">Check a download<a class="headerlink" href="#check-a-download" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>gh<span class="w"> </span>release<span class="w"> </span>download<span class="w"> </span>v1.2.0<span class="w"> </span>-R<span class="w"> </span>kokeb-labs-drivers/driver-as5047u<span class="w"> </span>-D<span class="w"> </span>v1.2.0
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">cd</span><span class="w"> </span>v1.2.0<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>SHA256SUMS<span class="w">        </span><span class="c1"># macOS: shasum -a 256 -c SHA256SUMS</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>gh<span class="w"> </span>release<span class="w"> </span>download<span class="w"> </span>v1.2.0<span class="w"> </span>-R<span class="w"> </span>kokeb-labs-drivers/driver-as5047u<span class="w"> </span>-D<span class="w"> </span>v1.2.0
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>v1.2.0<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>SHA256SUMS<span class="w">        </span><span class="c1"># macOS: shasum -a 256 -c SHA256SUMS</span>
 </span></code></pre></div>
 <p>Every line must say <code>OK</code>. To flash a firmware zip: unzip it, go to the build folder inside and run
 <code>esptool.py --chip &lt;chip&gt; write_flash @flash_args</code> (the chip is in <code>flasher_args.json</code>).</p>

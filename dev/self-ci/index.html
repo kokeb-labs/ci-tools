@@ -614,6 +614,8 @@
       
         
       
+        
+      
     
     
     
@@ -1378,6 +1380,11 @@
 <td><a href="../ru-layering/"><code>ru-layering</code></a>: the fixture tree with its good and bad cases, the poison build, the target graph and the symbol lint; one seeded case (exactly LAY-012)</td>
 </tr>
 <tr>
+<td><a href="https://github.com/kokeb-labs/ci-tools/blob/main/.github/workflows/ci-traceability.yml"><code>ci-traceability.yml</code></a></td>
+<td><code>links</code>, <code>pass</code>, <code>failing</code>, <code>missing</code>, <code>outputs-checked</code></td>
+<td><a href="../ru-traceability/"><code>ru-traceability</code></a>: the fixture's links alone, with results that pass, with a failed test (exactly TRACE-013) and with no results (exactly TRACE-011)</td>
+</tr>
+<tr>
 <td><a href="https://github.com/kokeb-labs/ci-tools/blob/main/.github/workflows/ci-catalog.yml"><code>ci-catalog.yml</code></a></td>
 <td><code>fixture</code>, <code>outputs-checked</code></td>
 <td><a href="../ru-catalog/"><code>ru-catalog</code></a>: a real pinned driver read through the API; the catalogue equals the committed one; SBOMs, scan and Pages artifact</td>
@@ -1415,9 +1422,9 @@
 <td>A README inputs table differs from its workflow</td>
 </tr>
 <tr>
-<td><code>tools/cmake_matrix/test_cmake_matrix.py</code>, <code>tools/mutation/test_mutation.py</code>, <code>tools/pins/test_pins.py</code>, <code>tools/layering/test_layering.py</code>, <code>tools/catalog/test_catalog.py</code></td>
+<td><code>tools/cmake_matrix/test_cmake_matrix.py</code>, <code>tools/mutation/test_mutation.py</code>, <code>tools/pins/test_pins.py</code>, <code>tools/layering/test_layering.py</code>, <code>tools/traceability/test_traceability.py</code>, <code>tools/catalog/test_catalog.py</code></td>
 <td><code>workflow-checks</code></td>
-<td>A unit test of the scripts behind <code>ru-cmake-matrix</code>, <code>ru-mutation</code>, <code>ru-pin-hygiene</code>, <code>ru-layering</code> or <code>ru-catalog</code> fails</td>
+<td>A unit test of the scripts behind <code>ru-cmake-matrix</code>, <code>ru-mutation</code>, <code>ru-pin-hygiene</code>, <code>ru-layering</code>, <code>ru-traceability</code> or <code>ru-catalog</code> fails</td>
 </tr>
 <tr>
 <td><code>tools/standards/test_standards.py</code>, <code>tools/standards/check_standards.py --registry</code></td>
