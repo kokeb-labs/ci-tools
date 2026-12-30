@@ -15,6 +15,11 @@ that heading.
 
 ## [Unreleased]
 
+### Changed
+
+- `ru-mutation`: the shards are balanced. Mutants are dealt out in source order instead of by a hash of their id, so
+  every shard gets its share of the files that are slow to rebuild. Every mutant still runs, once.
+
 ## [1.34.0] - 2026-12-29
 
 ### Fixed

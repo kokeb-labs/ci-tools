@@ -401,8 +401,11 @@ def cmd_list(a) -> int:
 
 # -------------------------------------------------------------------------------------------------------------- run
 
-def shard_of(mid: str, shards: int) -> int:
-    return int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16) % shards
+def shard(mutants: list[dict], index: int, shards: int) -> list[dict]:
+    # Dealt out in turn in source order: a mutant costs what its file costs to rebuild, so neighbours cost about the
+    # same and every shard gets its share of the slow files.
+    todo = sorted((m for m in mutants if not m["equivalent"]), key=lambda m: (m["file"], m["line"], m["id"]))
+    return todo[index::shards]
 
 
 def copy_tree(src: str, dst: str) -> None:
@@ -521,7 +524,7 @@ def cmd_run(a) -> int:
     root = os.path.abspath(a.root)
     with open(a.mutants, encoding="utf-8") as fh:
         doc = json.load(fh)
-    todo = [m for m in doc["mutants"] if not m["equivalent"] and shard_of(m["id"], a.shards) == a.shard]
+    todo = shard(doc["mutants"], a.shard, a.shards)
     print(f"shard {a.shard + 1}/{a.shards}: {len(todo)} mutant(s), {a.workers} worker(s)")
     results: list[dict] = []
     started = time.monotonic()
