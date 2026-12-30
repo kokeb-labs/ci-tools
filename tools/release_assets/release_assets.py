@@ -4,6 +4,7 @@
 Run from the root of the repository being released, at the tagged commit:
 
     release_assets.py --tag v1.2.0 --out dist [--firmware artifacts] [--files 'other/**/*']
+                      [--evidence evidence --evidence-names 'traceability misra-report']
 
 Writes into --out:
 
@@ -17,6 +18,8 @@ Writes into --out:
   paths, so `esptool.py write_flash @flash_args` works after unzipping. A folder with no flasher_args.json is
   zipped whole. One zip per artifact keeps Debug and Release apart, where uploading the files one by one would let
   equal names overwrite each other and pass GitHub's limit of 1000 files per release.
+- <name>-<version>-evidence-<artifact>.zip for each artifact named in --evidence-names (the verification reports of the
+  same CI run), from its folder in --evidence, zipped whole. A named artifact that is missing or empty is an error.
 - SHA256SUMS: one line per file in --out and in --files, in `sha256sum -c` format.
 
 Standard library only. The licence is read from the first line of LICENSE (MIT, Apache-2.0, BSD-3-Clause; anything
@@ -168,6 +171,21 @@ def package_firmware(firmware: Path, out: Path) -> list[Path]:
     return zips
 
 
+def package_evidence(evidence: Path, names: list[str], prefix: str, out: Path) -> list[Path]:
+    """One zip per named artifact folder in `evidence`; every one must be there with a file in it."""
+    zips = []
+    for name in names:
+        files = sorted(f for f in (evidence / name).rglob("*") if f.is_file())
+        if not files:
+            raise SystemExit(f"::error::evidence artifact {name} is missing or empty")
+        target = out / asset_name(f"{prefix}-evidence-{name}.zip")
+        with zipfile.ZipFile(target, "w") as zf:
+            for f in files:
+                add_to_zip(zf, f, f.relative_to(evidence / name).as_posix())
+        zips.append(target)
+    return zips
+
+
 def build_sbom(root: Path, name: str, version: str, tag: str, commit: str, archive: Path,
                files: list[Path]) -> dict:
     url = repo_url()
@@ -237,6 +255,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True, type=Path, help="directory to write the files into")
     ap.add_argument("--firmware", type=Path,
                     help="folder of downloaded CI artifacts, one subfolder each; each becomes one zip")
+    ap.add_argument("--evidence", type=Path, default=Path("evidence"),
+                    help="folder of downloaded verification artifacts, one subfolder each")
+    ap.add_argument("--evidence-names", default="",
+                    help="space-separated artifact names that must be in --evidence; each becomes one zip")
     ap.add_argument("--files", action="append", default=[],
                     help="glob of other release files, attached as they are; repeatable; recursive ** allowed")
     args = ap.parse_args(argv)
@@ -254,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     extra = sorted({Path(p) for g in args.files for p in glob.glob(g, recursive=True) if Path(p).is_file()})
     if args.firmware and args.firmware.is_dir():
         extra += package_firmware(args.firmware, args.out)
+    extra += package_evidence(args.evidence, args.evidence_names.split(), f"{name}-{version}", args.out)
     names = [p.name for p in extra]
     dupes = sorted({n for n in names if names.count(n) > 1})
     if dupes:

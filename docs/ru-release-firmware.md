@@ -61,6 +61,17 @@ jobs:
 
 The workflow checks that the tag points to `commit` before it releases anything.
 
+## Attach the verification evidence
+
+CI artifacts expire; a release does not. Name the reports of the tagged commit's run and each is attached as one zip,
+with its checksum in `SHA256SUMS`:
+
+```yaml
+    with:
+      evidence_artifacts: >-
+        traceability host-quality-reports-coverage misra-report mutation-report
+```
+
 ## Move from ru-release-with-artifacts
 
 Change two lines in the calling workflow: the file name in `uses:`, and `actions: read` next to
@@ -87,6 +98,7 @@ jobs:
 | `tag_name` | string | empty | Tag name for release (defaults to github.ref_name) |
 | `fail_on_no_artifacts` | boolean | `false` | Fail if no firmware artifacts found |
 | `commit` | string | empty | Commit whose CI artifacts are released, and that the release tag must point to. Empty: github.sha. A caller triggered by workflow_run passes github.event.workflow_run.head_sha, because github.sha is then the default branch's head, not the tagged commit. |
+| `evidence_artifacts` | string | empty | Space-separated exact names of verification artifacts of the same CI run (test results, coverage, static analysis, traceability): each is attached as one zip, and a missing one fails the release. Empty: none. |
 <!-- /generated -->
 
 ## Jobs and permissions
@@ -112,6 +124,7 @@ For tag `v1.2.0` of a repository whose `driver.yml` names it `as5047u`:
 | `as5047u-1.2.0.tar.gz` | The tagged tree (`git archive`), compressed with a fixed date: the same tag always gives the same bytes. GitHub's own "Source code" archives are not promised to be byte-stable, so checksums name this one. Submodules are not inside; the SBOM names each at its pinned commit. |
 | `as5047u-1.2.0.spdx.json` | SBOM, [SPDX 2.3](https://spdx.github.io/spdx-spec/v2.3/) JSON: the repository as the main package (licence from `LICENSE`, the archive's SHA-256, the tagged commit), each git submodule as a package it contains (URL and pinned commit), and each firmware zip as a file generated from it. |
 | `fw-<app>-<idf>-<type>.zip` | One per firmware artifact: for each ESP-IDF build in it, `flasher_args.json`, `flash_args`, every file they flash (bootloader, partition table, app) and the app's `.elf` and `.map`, at their build paths. An artifact with no `flasher_args.json` is zipped whole, with a warning. |
+| `as5047u-1.2.0-evidence-<artifact>.zip` | One per name in `evidence_artifacts`: that verification report of the same CI run, zipped whole. A release that cannot find one of them fails. |
 | `SHA256SUMS` | SHA-256 of every other file, in `sha256sum -c` format. |
 
 One zip per artifact keeps Debug and Release apart. Uploading the build folders file by file, as versions before

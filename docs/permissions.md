@@ -43,6 +43,7 @@ read from the workflow files.
 | [`ru-release.yml`](ru-release.md) | `contents: write` | `release`: `contents: write` |
 | [`ru-repo-checks.yml`](ru-repo-checks.md) | `contents: read`, `pull-requests: read` | `checks`: `contents: read`, `pull-requests: read` |
 | [`ru-template-drift.yml`](ru-template-drift.md) | `contents: read` | `drift`: `contents: read` |
+| [`ru-traceability.yml`](ru-traceability.md) | `contents: read` | `trace`: `contents: read` |
 | [`ru-yaml-lint.yml`](ru-yaml-lint.md) | `contents: read` | `yamllint`: `contents: read` |
 <!-- /generated -->
 

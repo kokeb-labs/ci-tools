@@ -45,6 +45,7 @@ moving ref. Pinning a caller to `@v1` therefore pins everything it runs.
 | [`ru-ci-gate.yml`](.github/workflows/ru-ci-gate.yml) | One required check that passes only if every job passed ([guide](docs/ru-ci-gate.md)) |
 | [`ru-host-ci.yml`](.github/workflows/ru-host-ci.yml) | CMake configure/build/ctest, then clang-tidy 18 and cppcheck on the compile database ([guide](docs/ru-host-ci.md)) |
 | [`ru-host-quality.yml`](.github/workflows/ru-host-quality.yml) | Complexity (lizard), coverage with MC/DC (GCC 14, gcovr) and ASan/UBSan, gated by assurance level ([guide](docs/ru-host-quality.md)) |
+| [`ru-traceability.yml`](.github/workflows/ru-traceability.yml) | Traces the requirements of a component to its code and host tests, and reads each linked test's result from the CI test run ([guide](docs/ru-traceability.md)) |
 | [`ru-cross-build.yml`](.github/workflows/ru-cross-build.yml) | Builds a CMake target for Cortex-M cores with arm-none-eabi-gcc and reports object sizes ([guide](docs/ru-cross-build.md)) |
 | [`ru-handbook-check.yml`](.github/workflows/ru-handbook-check.yml) | Checks the repository against the handbook rules a script can decide, by rule ID, with waivers ([guide](docs/ru-handbook-check.md)) |
 | [`ru-cpp-lint.yml`](.github/workflows/ru-cpp-lint.yml) | clang-format and clang-tidy 20 from pinned, hash-checked LLVM builds, with the CMake compile database ([guide](docs/ru-cpp-lint.md)) |
@@ -107,6 +108,7 @@ workflow's job permissions ever differ from this table.
 | [`ru-cmake-matrix.yml`](.github/workflows/ru-cmake-matrix.yml) | `contents: read` | checkout of the caller and of ci-tools (scripts, toolchain pins) |
 | [`ru-mutation.yml`](.github/workflows/ru-mutation.yml) | `contents: read` | checkout of the caller and of ci-tools (mutation scripts, toolchain pins) |
 | [`ru-pin-hygiene.yml`](.github/workflows/ru-pin-hygiene.yml) | `contents: read` | checkout; read the pinned repositories' tags, checks and files through the API |
+| [`ru-traceability.yml`](.github/workflows/ru-traceability.yml) | `contents: read` | checkout of the caller and of ci-tools (checker) |
 | [`ru-layering.yml`](.github/workflows/ru-layering.yml) | `contents: read` | checkout of the caller and of ci-tools (checker, toolchain pins) |
 | [`ru-catalog.yml`](.github/workflows/ru-catalog.yml) | `contents: read` | checkout; read each pin's `driver.yml` and licence through the API |
 | [`ru-cpp-lint.yml`](.github/workflows/ru-cpp-lint.yml) | `contents: read` | checkout |
@@ -528,6 +530,35 @@ jobs:
 | `artifact_name` | string | no | `pin-hygiene-report` | Name of the report artifact (JSON and SARIF) |
 <!-- inputs:ru-pin-hygiene.yml:end -->
 
+### ru-traceability
+
+The requirements of `docs/requirements.yml` traced to the `// Implements:` tags in the code and the `// Verifies:`
+tags above the host tests (TRACE-001 to TRACE-013). With `junit_artifact` it also reads every linked test's result
+from the CTest JUnit files of the same run. See [docs/ru-traceability.md](docs/ru-traceability.md).
+
+```yaml
+jobs:
+  traceability:
+    needs: host-tests          # uploads host-tests-junit: gcc.xml, clang.xml
+    uses: kokeb-labs/ci-tools/.github/workflows/ru-traceability.yml@v1
+    permissions:
+      contents: read
+    with:
+      junit_artifact: host-tests-junit
+```
+
+<!-- inputs:ru-traceability.yml:start -->
+| Input | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `root` | string | no | `.` | Folder the other paths are relative to |
+| `requirements_file` | string | no | `docs/requirements.yml` | Requirements of the component (schema kokeb.requirements/1) |
+| `code_paths` | string | no | `inc src` | Space-separated folders whose code carries the // Implements: tags |
+| `test_paths` | string | no | `tests` | Space-separated folders whose tests carry the // Verifies: tags |
+| `junit_artifact` | string | no | `""` | Artifact of this run with the CTest --output-junit files, one per compiler (gcc.xml, clang.xml): the file name is the column's name. Empty checks the links only. |
+| `enforce` | boolean | no | `true` | Fail the job on a finding; false reports only (the counts are in the outputs) |
+| `artifact_name` | string | no | `traceability` | Name of the artifact with the matrix and its results (written when junit_artifact is set) |
+<!-- inputs:ru-traceability.yml:end -->
+
 ### ru-layering
 
 Layering rules from a rules file: includes resolve to zones the including zone may use, SDK and RTOS headers only in
@@ -948,6 +979,7 @@ jobs:
 | `tag_name` | string | no | `""` | Tag name for release (defaults to github.ref_name) |
 | `fail_on_no_artifacts` | boolean | no | `false` | Fail if no firmware artifacts found |
 | `commit` | string | no | `""` | Commit whose CI artifacts are released, and that the release tag must point to. Empty: github.sha. A caller triggered by workflow_run passes github.event.workflow_run.head_sha, because github.sha is then the default branch's head, not the tagged commit. |
+| `evidence_artifacts` | string | no | `""` | Space-separated exact names of verification artifacts of the same CI run (test results, coverage, static analysis, traceability): each is attached as one zip, and a missing one fails the release. Empty: none. |
 <!-- inputs:ru-release-firmware.yml:end -->
 
 ### ru-release-with-artifacts
@@ -1097,7 +1129,7 @@ jobs:
 | [`ci-repo-checks.yml`](.github/workflows/ci-repo-checks.yml) | Runs `ru-repo-checks` on this repository (every check passes) and on the known-bad handbook and cppcheck fixtures (the findings are counted) |
 | [`ci-misra.yml`](.github/workflows/ci-misra.yml) | The MISRA toolchain's tool validation (compilers, clang-tidy, CodeQL on host and Cortex-M databases, the record check) and `ru-misra` on a fixture with exact counts; see the [tool validation plan](docs/tool-validation/plan.md) |
 | `ci-host-quality.yml`, `ci-cross-build.yml` | Run `ru-host-quality` and `ru-cross-build` in one job and with `separate_jobs` / `per_core_jobs`, and compare the figures |
-| `ci-cmake-matrix.yml`, `ci-mutation.yml`, `ci-pin-hygiene.yml`, `ci-layering.yml`, `ci-catalog.yml` | Run `ru-cmake-matrix` (host, preset, Arm and ESP-IDF entries, a catalogue's pairs), `ru-mutation` (a catalogue at level high, generated operators in two shards), `ru-pin-hygiene` (an empty and a stale lock, and the script on a scratch repository pinning a real driver), `ru-layering` (fixture tree with its good and bad cases and the poison build, and one seeded case) and `ru-catalog` (a real pinned driver: catalogue, SBOMs, scan, Pages artifact) on fixtures, and check their outputs exactly |
+| `ci-cmake-matrix.yml`, `ci-mutation.yml`, `ci-pin-hygiene.yml`, `ci-layering.yml`, `ci-traceability.yml`, `ci-catalog.yml` | Run `ru-cmake-matrix` (host, preset, Arm and ESP-IDF entries, a catalogue's pairs), `ru-mutation` (a catalogue at level high, generated operators in two shards), `ru-pin-hygiene` (an empty and a stale lock, and the script on a scratch repository pinning a real driver), `ru-layering` (fixture tree with its good and bad cases and the poison build, and one seeded case), `ru-traceability` (links only, passing, failing and missing results) and `ru-catalog` (a real pinned driver: catalogue, SBOMs, scan, Pages artifact) on fixtures, and check their outputs exactly |
 
 Third-party actions are pinned to commit SHAs with a `# vX.Y.Z` comment, and
 Dependabot keeps them current. Contributions follow

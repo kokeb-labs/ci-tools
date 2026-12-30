@@ -15,6 +15,15 @@ that heading.
 
 ## [Unreleased]
 
+### Added
+
+- `ru-traceability`: the requirements of a component (`docs/requirements.yml`, handbook `docs/evidence.md`) traced to
+  its code and host tests by comment tags, rules TRACE-001 to TRACE-013. It generates `docs/verification.md` and the
+  promises of `docs/contract.md`, reads every linked test's result from the CTest JUnit files of the same run, and keeps
+  the matrix as an artifact. The hardware column always says "not run".
+- `ru-release-firmware`: `evidence_artifacts` attaches named verification reports of the tagged commit's CI run to the
+  release, one zip each, listed in `SHA256SUMS` and the SBOM. A named report that is missing fails the release.
+
 ## [1.34.0] - 2026-12-29
 
 ### Fixed

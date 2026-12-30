@@ -53,6 +53,14 @@ on:
         type: string
         default: ''
 
+      evidence_artifacts:
+        description: >-
+          Space-separated exact names of verification artifacts of the same CI run (test results, coverage, static
+          analysis, traceability): each is attached as one zip, and a missing one fails the release. Empty: none.
+        required: false
+        type: string
+        default: ''
+
 permissions: {}
 
 jobs:
@@ -96,6 +104,34 @@ jobs:
           name: ${{ inputs.artifact_pattern }}
           if_no_artifact_found: ${{ inputs.fail_on_no_artifacts && 'fail' || 'warn' }}
 
+      # The verification evidence of the same run: exact names, so a missing report cannot go unnoticed.
+      - name: Read the evidence artifact names
+        id: evidence
+        if: ${{ inputs.evidence_artifacts != '' }}
+        env:
+          NAMES: ${{ inputs.evidence_artifacts }}
+        run: |
+          set -euo pipefail
+          names=()
+          read -r -d '' -a names <<< "$NAMES" || true
+          for n in "${names[@]}"; do
+            if ! [[ "$n" =~ ^[A-Za-z0-9._-]+$ ]]; then
+              echo "::error::evidence_artifacts: '${n//[^A-Za-z0-9._-]/?}' is not an artifact name"; exit 1
+            fi
+          done
+          pattern="$(IFS='|'; echo "${names[*]//./\\.}")"
+          echo "pattern=^(${pattern})\$" >> "$GITHUB_OUTPUT"
+      - name: Download the evidence artifacts
+        if: ${{ inputs.evidence_artifacts != '' }}
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309  # v28
+        with:
+          workflow: ${{ inputs.build_workflow }}
+          commit: ${{ inputs.commit || github.sha }}
+          path: evidence/
+          name_is_regexp: true
+          name: ${{ steps.evidence.outputs.pattern }}
+          if_no_artifact_found: fail
+
       # The asset script at the commit of this workflow, so @v1 callers get the matching version. Trust: this is
       # kokeb-labs/ci-tools' own code at the commit the caller pinned, the same trust as this workflow file.
       - name: Checkout the release asset script
@@ -111,10 +147,11 @@ jobs:
       - name: Build source archive, SBOM and checksums
         env:
           TAG: ${{ inputs.tag_name || github.ref_name }}
+          EVIDENCE: ${{ inputs.evidence_artifacts }}
         run: |
           set -euo pipefail
           python3 -I .release-assets/tools/release_assets/release_assets.py --tag "$TAG" --out "$RUNNER_TEMP/dist" \
-            --firmware artifacts
+            --firmware artifacts --evidence evidence --evidence-names "$EVIDENCE"
           {
             echo '### Release files'
             echo '```text'
