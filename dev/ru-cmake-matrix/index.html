@@ -1970,7 +1970,8 @@ Two calls in one run need distinct <code>artifact_prefix</code> values only when
 <h2 id="parallelism-and-caching">Parallelism and caching<a class="headerlink" href="#parallelism-and-caching" title="Permanent link">&para;</a></h2>
 <p>At most <code>max_parallel</code> configurations build at once (<code>strategy.max-parallel</code>), and each <code>cmake --build</code> and ctest
 uses <code>build_parallel</code> jobs (default: the runner's processor count). Each configuration keeps its own ccache in the
-Actions cache, keyed by toolchain and entry name; <code>ccache: false</code> turns it off. The Arm toolchain archive is cached
+Actions cache, keyed by toolchain and entry name; <code>ccache: false</code> turns it off. A pull request
+restores the cache and saves none, so its copies do not push the default branch's caches out of the 10 GB limit. The Arm toolchain archive is cached
 too and checked against its SHA-256 on every run, so a cache entry cannot change the compiler.</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>Compiler errors and warnings become annotations on the source line. The <code>matrix result</code> job writes one table to the
@@ -2162,12 +2163,12 @@ configuration's artifact holds <code>result.json</code> and, when tests ran, <co
 <tr>
 <td><code>build</code></td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report</td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report; Save the compiler cache</td>
 </tr>
 <tr>
 <td><code>build-esp-idf</code></td>
 <td><code>contents: read</code></td>
-<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report</td>
+<td><code>actions/checkout</code>; Initialise the listed submodules; <code>actions/checkout</code>; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report; Save the compiler cache</td>
 </tr>
 <tr>
 <td><code>report</code> (matrix result)</td>

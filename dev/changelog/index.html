@@ -4866,6 +4866,10 @@
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><code>ru-build</code> and <code>ru-cmake-matrix</code>: a pull request restores the compiler cache but no longer saves one. The default
+  branch's runs save it, so copies per pull request no longer push a repository over its 10 GB cache limit.</li>
+<li><code>ru-mkdocs-publish</code>: a run of the default branch does not publish when the site already holds a newer commit, so a
+  repository may let its main runs run side by side.</li>
 <li><code>ru-host-quality</code>: the fuzz targets run in parallel, one per runner core, each for the same number of seconds as
   before and with its own log. Two targets with the same file name are now refused.</li>
 <li><code>ru-host-quality</code>: apt runs only for a tool the runner image does not have, so an image that has them no longer

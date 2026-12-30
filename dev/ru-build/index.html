@@ -1407,7 +1407,7 @@
 <h1 id="ru-build">ru-build<a class="headerlink" href="#ru-build" title="Permanent link">&para;</a></h1>
 <p>Build every ESP32 example app of a repository across ESP-IDF versions and build types, upload the firmware and
 report its size on pull requests.</p>
-<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/d493d1af70a5a4a45f71bf7ffd2217b1759dcc7d/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a></p>
+<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/45eb0c5cec00bc1b625587458a2cda269d33f11c/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a></p>
 <h2 id="caller">Caller<a class="headerlink" href="#caller" title="Permanent link">&para;</a></h2>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nn">---</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ESP32 examples build</span>
@@ -1527,7 +1527,7 @@ report its size on pull requests.</p>
   with the scope of the run (<code>idf_scope</code>, below) and outputs the matrix, with the versions and apps in the run
   summary.</li>
 <li><strong><code>build</code></strong> builds every build type of one app and IDF version (<code>group_build_types</code>): it checks out, restores
-  the pip and compiler (ccache) caches (skipped with <code>clean_build</code>) and installs the tools' <code>requirements.txt</code>.
+  the pip and compiler (ccache) caches (skipped with <code>clean_build</code>; a pull request saves no compiler cache) and installs the tools' <code>requirements.txt</code>.
   With <code>idf_install: native</code> (default) it resolves the IDF version to a commit, restores <code>~/esp-idf</code> and
   <code>~/.espressif</code> for the matrix target from the cache keyed by that commit (or clones the IDF and runs
   <code>install.sh &lt;target&gt;</code> once when the key is new), installs a pinned, hash-checked ccache and runs <code>build_app.sh</code>
