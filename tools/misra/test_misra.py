@@ -310,6 +310,27 @@ class Tidy(unittest.TestCase):
                 self.assertEqual([(x["file"], x["line"]) for x in json.load(fh)], [("a.cpp", 3), ("b.cpp", 3)])
 
 
+class TidyGroups(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, HERE)
+        import misra
+        self.misra = misra
+
+    def test_a_check_has_one_set_of_options_per_call(self):
+        cfg = [{"check": "a-b", "options": {"a-b.X": "1"}}, {"check": "c-d"}, {"check": "a-b", "options": {"a-b.X": "2"}},
+               {"check": "a-b", "options": {"a-b.X": "1"}, "message": "m"}]
+        self.assertEqual(self.misra.tidy_groups(cfg), [[cfg[0], cfg[1], cfg[3]], [cfg[2]]])
+
+    def test_foreign_options_and_other_extra_configuration_run_apart(self):
+        cfg = [{"check": "a-b"}, {"check": "c-d", "options": {"StrictMode": True}}, {"check": "e-f"},
+               {"check": "g-h", "config": {"ExtraArgs": ["-DX"]}}]
+        self.assertEqual(self.misra.tidy_groups(cfg), [[cfg[0], cfg[2]], [cfg[1]], [cfg[3]]])
+
+    def test_the_call_enables_the_group(self):
+        conf = json.loads(self.misra.tidy_config([{"check": "a-b", "options": {"a-b.On": True}}, {"check": "c-d"}], ".*"))
+        self.assertEqual((conf["Checks"], conf["CheckOptions"]), ("-*,a-b,c-d", {"a-b.On": "true"}))
+
+
 class BuildParallel(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

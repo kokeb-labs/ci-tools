@@ -185,6 +185,7 @@ A change to any of these changes a validated tool or its configuration:
 - the runner's compiler versions
 - the compile flags
 - a clang-tidy option
+- how `ru-misra` groups the configurations into clang-tidy calls (`tidy_groups` in `tools/misra/misra.py`)
 - a case
 - a profile query
 - `validate.py`
