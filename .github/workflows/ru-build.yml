@@ -324,9 +324,12 @@ jobs:
 
       # IDF_CCACHE_ENABLE alone left ccache's directory inside the container, so every build started cold. The
       # directory now lives in the workspace (the action mounts it at /app/<repository>) and is kept between runs.
+      # A pull request restores the default branch's cache and saves none: a copy per push and application filled the
+      # repository's 10 GB and evicted the caches the default branch needs. It is saved at the end of the job.
       - name: Restore the compiler cache
+        id: ccache
         if: ${{ !inputs.clean_build }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: .ccache
           key: >-
@@ -589,6 +592,13 @@ jobs:
           name: fw-${{ matrix.app_name }}-${{ matrix.idf_version_docker }}-${{ matrix.build_type }}
           path: ${{ env.ESP32_PROJECT_PATH }}/build*
           retention-days: 7
+
+      - name: Save the compiler cache
+        if: ${{ success() && !inputs.clean_build && github.event_name != 'pull_request' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
 
   size-report:
     name: Firmware Size Report

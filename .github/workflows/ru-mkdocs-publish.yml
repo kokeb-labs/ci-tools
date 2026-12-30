@@ -526,29 +526,6 @@ jobs:
           name: docs-site
           path: ${{ runner.temp }}/built
 
-      - name: Publish at the root of the branch (unversioned)
-        if: ${{ !inputs.versioning }}
-        env:
-          BRANCH: ${{ inputs.deployment_branch }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          set -euo pipefail
-          if [ "$REF_TYPE" != branch ] || [ "$REF_NAME" != "$DEFAULT_BRANCH" ]; then
-            echo "::notice::an unversioned site publishes only from $DEFAULT_BRANCH, not $REF_TYPE $REF_NAME"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          result=$(kokeb-docs publish-root "$RUNNER_TEMP/built" --branch "$BRANCH" \
-            --message "Publish the site from ${GITHUB_SHA::12}")
-          echo "Site: $result"
-          if [ "$result" = changed ]; then
-            git push origin "$BRANCH"
-          fi
-          echo "### Published the site at the root of \`$BRANCH\` ($result)" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Work out the version
         if: ${{ inputs.versioning }}
         id: version
@@ -581,8 +558,51 @@ jobs:
             exit 1
           fi
 
+      # Runs of the default branch can finish out of order: a slower, older run must not replace a newer site.
+      - name: Skip if a newer commit is already published
+        id: order
+        if: ${{ github.ref_type == 'branch' }}
+        env:
+          BRANCH: ${{ inputs.deployment_branch }}
+          SUBJECT: >-
+            ${{ inputs.versioning && format('Publish docs {0} from', steps.version.outputs.version)
+            || 'Publish the site from' }}
+        run: |
+          set -euo pipefail
+          git fetch -q origin "$BRANCH" || exit 0  # no branch yet: nothing published
+          subjects=$(git log FETCH_HEAD --format=%s)
+          last=$(sed -n "s/^$SUBJECT \([0-9a-f]\{12\}\)$/\1/p" <<< "$subjects" | sed -n 1p)
+          if [ -n "$last" ] && [ "$last" != "${GITHUB_SHA::12}" ] &&
+            git merge-base --is-ancestor "$GITHUB_SHA" "$last" 2>/dev/null; then
+            echo "::notice::not publishing: the site already holds $last, which is newer than this commit"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish at the root of the branch (unversioned)
+        if: ${{ !inputs.versioning && steps.order.outputs.stale != 'true' }}
+        env:
+          BRANCH: ${{ inputs.deployment_branch }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" != branch ] || [ "$REF_NAME" != "$DEFAULT_BRANCH" ]; then
+            echo "::notice::an unversioned site publishes only from $DEFAULT_BRANCH, not $REF_TYPE $REF_NAME"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result=$(kokeb-docs publish-root "$RUNNER_TEMP/built" --branch "$BRANCH" \
+            --message "Publish the site from ${GITHUB_SHA::12}")
+          echo "Site: $result"
+          if [ "$result" = changed ]; then
+            git push origin "$BRANCH"
+          fi
+          echo "### Published the site at the root of \`$BRANCH\` ($result)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish with mike
-        if: ${{ inputs.versioning }}
+        if: ${{ inputs.versioning && steps.order.outputs.stale != 'true' }}
         env:
           CONFIG: ${{ inputs.mkdocs_config }}
           BRANCH: ${{ inputs.deployment_branch }}

@@ -17,6 +17,10 @@ that heading.
 
 ### Changed
 
+- `ru-build` and `ru-cmake-matrix`: a pull request restores the compiler cache but no longer saves one. The default
+  branch's runs save it, so copies per pull request no longer push a repository over its 10 GB cache limit.
+- `ru-mkdocs-publish`: a run of the default branch does not publish when the site already holds a newer commit, so a
+  repository may let its main runs run side by side.
 - `ru-host-quality`: the fuzz targets run in parallel, one per runner core, each for the same number of seconds as
   before and with its own log. Two targets with the same file name are now refused.
 - `ru-host-quality`: apt runs only for a tool the runner image does not have, so an image that has them no longer
