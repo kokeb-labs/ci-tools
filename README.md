@@ -476,6 +476,7 @@ jobs:
 | `cmake_args` | string | no | `""` | Configure arguments that build the tests (for example -DMYLIB_BUILD_TESTS=ON) |
 | `build_target` | string | no | `""` | Target built for each mutant; empty builds all |
 | `ctest_args` | string | no | `""` | Extra ctest arguments, e.g. -L unit to run only the fast tests |
+| `first_tests` | string | no | `""` | Space-separated path-prefix=test-program words (a CMake target and the ctest test of the same name; the longest prefix wins). A mutant under the prefix builds and runs that program first, and everything only when the program does not kill it. Empty: every mutant builds and runs everything. |
 | `compiler` | string | no | `gcc` | gcc or clang, the version of tools/misra/toolchain.json |
 | `max_mutants` | string | no | `0` | Most mutants run (a stable sample by id); 0 runs every one |
 | `shards` | string | no | `1` | Parallel jobs the mutants are split into |

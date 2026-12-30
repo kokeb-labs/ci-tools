@@ -23,6 +23,37 @@ that heading.
   the matrix as an artifact. The hardware column always says "not run".
 - `ru-release-firmware`: `evidence_artifacts` attaches named verification reports of the tagged commit's CI run to the
   release, one zip each, listed in `SHA256SUMS` and the SBOM. A named report that is missing fails the release.
+### Changed
+
+- `ru-build` and `ru-cmake-matrix`: a pull request restores the compiler cache but no longer saves one. The default
+  branch's runs save it, so copies per pull request no longer push a repository over its 10 GB cache limit.
+- `ru-mkdocs-publish`: a run of the default branch does not publish when the site already holds a newer commit, so a
+  repository may let its main runs run side by side.
+- `ru-host-quality`: the fuzz targets run in parallel, one per runner core, each for the same number of seconds as
+  before and with its own log. Two targets with the same file name are now refused.
+- `ru-host-quality`: apt runs only for a tool the runner image does not have, so an image that has them no longer
+  waits on the Ubuntu mirrors.
+### Added
+
+- `ru-mutation`: input `first_tests` (default empty: no change). A mutant builds and runs the test program of its own
+  part first, and everything only when that program does not kill it.
+### Changed
+
+- `ru-mutation`: the shards are balanced. Mutants are dealt out in source order instead of by a hash of their id, so
+  every shard gets its share of the files that are slow to rebuild. Every mutant still runs, once.
+### Fixed
+
+- `ru-mutation`: a mutant that timed out could leave its test processes running, taking a core from every mutant after
+  it. Each build and test command now runs in its own process group, which is killed when the command ends or times
+  out. Verdicts do not change.
+### Changed
+
+- `ru-misra`: clang-tidy is given each source file once. A file the build compiles several times was analysed once
+  per compile command for every compile command (k times k). The same commands are analysed and the findings are
+  unchanged; the clang-tidy step is up to 6 times shorter.
+- `ru-misra`: validated clang-tidy configurations that can share a call now do (30 configurations in 8 calls per
+  file). The validation suite runs the same grouped calls and fails when a check reports anything different from what
+  it reports alone, so this is a re-validation of the tool. A clang-tidy process killed by a signal now fails the scan.
 
 ## [1.34.0] - 2026-12-29
 

@@ -338,8 +338,9 @@ jobs:
           fi
           cmake --version | sed -n 1p
       - name: Restore the compiler cache
+        id: ccache
         if: ${{ inputs.ccache }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: .ru-cmake-matrix/ccache
           key: ru-cmake-matrix-ccache-${{ matrix.entry.toolchain }}-${{ matrix.entry.name }}-${{ github.sha }}
@@ -388,6 +389,14 @@ jobs:
           path: .ru-cmake-matrix/out/${{ matrix.entry.name }}
           if-no-files-found: warn
           retention-days: 14
+      # A pull request restores the default branch's cache and saves none, so its copies do not evict it.
+      - &save-ccache
+        name: Save the compiler cache
+        if: ${{ success() && inputs.ccache && github.event_name != 'pull_request' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .ru-cmake-matrix/ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
 
   # esp-idf entries: in the ESP-IDF container (IDF_PATH set, ccache and Python included), with ESP-IDF's toolchain
   # file for the entry's idf_target.
@@ -465,14 +474,16 @@ jobs:
           cmake --version | sed -n 1p
           ninja --version
       - name: Restore the compiler cache
+        id: ccache
         if: ${{ inputs.ccache }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: .ru-cmake-matrix/ccache
           key: ru-cmake-matrix-ccache-esp-idf-${{ matrix.entry.name }}-${{ github.sha }}
           restore-keys: ru-cmake-matrix-ccache-esp-idf-${{ matrix.entry.name }}-
       - *build-entry
       - *upload
+      - *save-ccache
 
   report:
     name: matrix result

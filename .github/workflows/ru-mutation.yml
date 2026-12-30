@@ -69,6 +69,14 @@ on:
         type: string
         required: false
         default: ""
+      first_tests:
+        description: >-
+          Space-separated path-prefix=test-program words (a CMake target and the ctest test of the same name; the
+          longest prefix wins). A mutant under the prefix builds and runs that program first, and everything only
+          when the program does not kill it. Empty: every mutant builds and runs everything.
+        type: string
+        required: false
+        default: ""
       compiler:
         description: "gcc or clang, the version of tools/misra/toolchain.json"
         type: string
@@ -380,6 +388,7 @@ jobs:
           SOURCE_DIR: ${{ inputs.source_dir }}
           BUILD_TARGET: ${{ inputs.build_target }}
           CTEST_ARGS: ${{ inputs.ctest_args }}
+          FIRST_TESTS: ${{ inputs.first_tests }}
           TIMEOUT_FACTOR: ${{ inputs.timeout_factor }}
         run: |
           set -euo pipefail
@@ -387,7 +396,7 @@ jobs:
           python3 .ru-mutation/ci-tools/tools/mutation/mutate.py run --root "$ROOT" \
             --mutants .ru-mutation/plan/mutants.json --shard "$SHARD" --shards "$SHARDS" --workers "$WORKERS" \
             --build-parallel "$BUILD_PARALLEL" --cmake-args "$CMAKE_ARGS" --source-dir "$SOURCE_DIR" \
-            --build-target "$BUILD_TARGET" --ctest-args "$CTEST_ARGS" --timeout-factor "$TIMEOUT_FACTOR" \
+            --build-target "$BUILD_TARGET" --ctest-args "$CTEST_ARGS" --first-tests "$FIRST_TESTS" --timeout-factor "$TIMEOUT_FACTOR" \
             --work-dir "$RUNNER_TEMP" --out ".ru-mutation/results/shard-$SHARD.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ always() }}

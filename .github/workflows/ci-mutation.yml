@@ -33,6 +33,7 @@ jobs:
       level: standard
       mutate_paths: "src include"
       compiler: clang
+      first_tests: "src/=limits_test"
       shards: "2"
       enforce: false
       artifact_name: selftest-mutation-generated

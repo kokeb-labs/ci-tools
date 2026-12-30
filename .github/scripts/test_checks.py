@@ -699,5 +699,42 @@ class Triggers(unittest.TestCase):
         self.assertEqual(self.check("ci-vulnerabilities.yml", text).returncode, 0)
 
 
+class PublishOrder(unittest.TestCase):
+    """ru-mkdocs-publish never replaces a site published from a newer commit with an older one."""
+
+    def test_only_an_older_commit_is_skipped(self):
+        import yaml
+        with open(os.path.join(HERE, "..", "workflows", "ru-mkdocs-publish.yml"), encoding="utf-8") as fh:
+            steps = yaml.safe_load(fh)["jobs"]["deploy"]["steps"]
+        script = next(s["run"] for s in steps if s.get("id") == "order")
+        with tempfile.TemporaryDirectory() as d:
+            def git(*args):
+                return subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                                      check=True, capture_output=True, text=True).stdout.strip()
+
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "old")
+            old = git("rev-parse", "HEAD")
+            git("commit", "-q", "--allow-empty", "-m", "new")
+            new = git("rev-parse", "HEAD")
+            git("remote", "add", "origin", d)
+
+            def stale(commit, published):
+                git("checkout", "-q", "-B", "gh-pages", old)
+                git("commit", "-q", "--allow-empty", "-m", f"Publish docs dev from {published[:12]}")
+                git("commit", "-q", "--allow-empty", "-m", "Add API reference to docs dev")
+                out = os.path.join(d, "output")
+                open(out, "w", encoding="utf-8").close()
+                env = {"PATH": os.environ["PATH"], "GITHUB_OUTPUT": out, "GITHUB_SHA": commit, "BRANCH": "gh-pages",
+                       "SUBJECT": "Publish docs dev from"}
+                subprocess.run(["bash", "-e", "-c", script], cwd=d, env=env, check=True, capture_output=True)
+                with open(out, encoding="utf-8") as fh:
+                    return "stale=true" in fh.read()
+
+            self.assertTrue(stale(old, new))
+            self.assertFalse(stale(new, old))
+            self.assertFalse(stale(new, new))
+
+
 if __name__ == "__main__":
     unittest.main()
