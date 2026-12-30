@@ -15,6 +15,12 @@ that heading.
 
 ## [Unreleased]
 
+### Changed
+
+- `ru-misra`: clang-tidy is given each source file once. A file the build compiles several times was analysed once
+  per compile command for every compile command (k times k). The same commands are analysed and the findings are
+  unchanged; the clang-tidy step is up to 6 times shorter.
+
 ## [1.34.0] - 2026-12-29
 
 ### Fixed
