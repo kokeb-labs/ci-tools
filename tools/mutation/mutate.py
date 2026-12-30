@@ -62,6 +62,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -406,8 +407,11 @@ def cmd_list(a) -> int:
 
 # -------------------------------------------------------------------------------------------------------------- run
 
-def shard_of(mid: str, shards: int) -> int:
-    return int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16) % shards
+def shard(mutants: list[dict], index: int, shards: int) -> list[dict]:
+    # Dealt out in turn in source order: a mutant costs what its file costs to rebuild, so neighbours cost about the
+    # same and every shard gets its share of the slow files.
+    todo = sorted((m for m in mutants if not m["equivalent"]), key=lambda m: (m["file"], m["line"], m["id"]))
+    return todo[index::shards]
 
 
 def copy_tree(src: str, dst: str) -> None:
@@ -431,6 +435,13 @@ def first_test_of(path: str, first: dict[str, str]) -> str:
     return first[max(hits, key=len)] if (hits := [p for p in first if path.startswith(p)]) else ""
 
 
+def kill_group(pgid: int) -> None:
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass  # nothing is left of the group (macOS answers EPERM for a group of zombies)
+
+
 class Worker:
     def __init__(self, root: str, work: str, a):
         self.src = os.path.join(work, "src")
@@ -440,12 +451,18 @@ class Worker:
         self.timeout = 600.0
 
     def sh(self, cmd: list[str], timeout: float | None = None) -> tuple[int, str]:
+        # The command leads its own process group, and whatever is left of the group is killed when the command ends
+        # or times out: a mutant that loops for ever must not keep a core from the mutants after it.
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                             start_new_session=True)
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-            return p.returncode, p.stdout + p.stderr
-        except subprocess.TimeoutExpired as e:
-            out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-            return -999, out
+            out, _ = p.communicate(timeout=timeout)
+            return p.returncode, out
+        except subprocess.TimeoutExpired:
+            kill_group(p.pid)
+            return -999, p.communicate()[0]
+        finally:
+            kill_group(p.pid)
 
     def configure(self) -> tuple[bool, str]:
         cmd = ["cmake", "-S", os.path.join(self.src, self.a.source_dir), "-B", self.build, "-G", "Ninja",
@@ -562,7 +579,7 @@ def cmd_run(a) -> int:
     root = os.path.abspath(a.root)
     with open(a.mutants, encoding="utf-8") as fh:
         doc = json.load(fh)
-    todo = [m for m in doc["mutants"] if not m["equivalent"] and shard_of(m["id"], a.shards) == a.shard]
+    todo = shard(doc["mutants"], a.shard, a.shards)
     print(f"shard {a.shard + 1}/{a.shards}: {len(todo)} mutant(s), {a.workers} worker(s)")
     results: list[dict] = []
     started = time.monotonic()

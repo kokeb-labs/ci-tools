@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -92,6 +93,18 @@ class Listing(unittest.TestCase):
             self.assertEqual(ids[0], ids[1])
 
 
+class Shards(unittest.TestCase):
+    def test_every_mutant_runs_once_and_each_file_is_spread(self):
+        mutants = [{"id": f"m{i}", "file": f"src/{'ab'[i % 2]}.cpp", "line": i, "equivalent": "x" if i == 7 else ""}
+                   for i in range(41)]
+        parts = [mutate.shard(mutants, i, 4) for i in range(4)]
+        self.assertEqual(sorted(m["id"] for p in parts for m in p), sorted(f"m{i}" for i in range(41) if i != 7))
+        for f in ("src/a.cpp", "src/b.cpp"):
+            counts = [sum(m["file"] == f for m in p) for p in parts]
+            self.assertLessEqual(max(counts) - min(counts), 1, counts)
+        self.assertEqual(parts[1], mutate.shard(mutants[::-1], 1, 4))  # the order of the list does not matter
+
+
 class Report(unittest.TestCase):
     def report(self, statuses: dict[str, str], level: str, threshold: str = "") -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as d:
@@ -152,6 +165,36 @@ class FirstTests(unittest.TestCase):
             self.assertIn("survived", verdicts[0].values())
             r = cli("run", "--root", FIXTURE, "--mutants", m, "--first-tests", "src/=limits", "--out", out)
             self.assertEqual(r.returncode, 2, r.stdout)  # a target without a test of its name
+
+
+class ProcessGroup(unittest.TestCase):
+    # A child that would run for a minute, started by a command that prints its pid and then waits or returns.
+    CHILD = "import subprocess, sys; print(subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])" \
+            ".pid, flush=True); "
+
+    def assert_gone(self, pid: int) -> None:
+        for _ in range(100):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.05)
+        self.fail(f"process {pid} is still running")
+
+    def sh(self, code: str, timeout: float) -> tuple[int, str]:
+        return mutate.Worker.sh(None, [sys.executable, "-c", self.CHILD + code], timeout=timeout)
+
+    def test_a_timeout_kills_the_children_too(self):
+        rc, out = self.sh("import time; time.sleep(60)", 3)
+        self.assertEqual(rc, -999)
+        self.assert_gone(int(out))
+
+    def test_nothing_outlives_a_command_that_returns(self):
+        # The child holds the pipe, so its output is redirected as ctest does for a test.
+        code = self.CHILD.replace("time.sleep(60)'])", "time.sleep(60)'], stdout=-3, stderr=-3)")
+        rc, out = mutate.Worker.sh(None, [sys.executable, "-c", code], timeout=30)
+        self.assertEqual(rc, 0)
+        self.assert_gone(int(out))
 
 
 class ChangedOnly(unittest.TestCase):
