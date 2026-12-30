@@ -61,6 +61,9 @@ import tempfile
 
 import yaml
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "misra"))
+import misra  # noqa: E402  # ru-misra's own grouping of the clang-tidy configurations
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 ROOTS = [os.path.join(HERE, "cases")] + sorted(glob.glob(os.path.join(REPO, "codeql", "*", "validation")))
@@ -273,14 +276,6 @@ def cmd_compilers(args) -> int:
     return finish(results, [e for e in results if e["problems"]], args.results, "compilers")
 
 
-def tidy_config(spec: dict) -> str:
-    opts = spec.get("options") or {}
-    cfg = {"Checks": f"-*,{spec['check']}", "WarningsAsErrors": "", "HeaderFilterRegex": ".*",
-           **(spec.get("config") or {}),
-           "CheckOptions": {k: (str(v).lower() if isinstance(v, bool) else str(v)) for k, v in opts.items()}}
-    return json.dumps(cfg)
-
-
 def darwin_sysroot() -> list[str]:
     """The PyPI clang-tidy does not find the macOS SDK on its own (local runs only; CI is Linux)."""
     if platform.system() != "Darwin":
@@ -289,13 +284,14 @@ def darwin_sysroot() -> list[str]:
     return ["-isysroot", sdk, "-isystem", f"{sdk}/usr/include/c++/v1"] if sdk else []
 
 
-def tidy_one(binary: str, spec: dict, path: str) -> tuple[dict[str, set[int]], str]:
+def tidy_one(binary: str, spec: dict, path: str, group: list[dict]) -> tuple[dict[str, set[tuple[int, str]]], str]:
+    """clang-tidy on one case file with the configurations of `group`: (line, message) of each check's findings."""
     lang = "c++-header" if path.endswith(HEADER_EXT) else "c++"
-    r = subprocess.run([binary, "--quiet", f"--config={tidy_config(spec)}", path, "--", "-x", lang,
+    r = subprocess.run([binary, "--quiet", f"--config={misra.tidy_config(group, '.*')}", path, "--", "-x", lang,
                         *[f for f in ORG_FLAGS if f != "-Werror"], *darwin_sysroot(), "-I", os.path.dirname(path)],
                        capture_output=True, text=True)
     out = r.stdout + r.stderr
-    checks: dict[str, set[int]] = {}
+    checks: dict[str, set[tuple[int, str]]] = {}
     for m in re.finditer(r"^([^\n:]+):(\d+):\d+: (?:warning|error): (.*?) \[([^\]\n]+)\]$", out, re.M):
         # A claim with `message` counts only the diagnostics whose text matches: the check reports more than the
         # guideline covers (ru-misra applies the same filter).
@@ -303,24 +299,38 @@ def tidy_one(binary: str, spec: dict, path: str) -> tuple[dict[str, set[int]], s
             continue
         if os.path.abspath(m.group(1)) == os.path.abspath(path):
             for x in m.group(4).split(","):
-                checks.setdefault(x.strip(), set()).add(int(m.group(2)))
+                checks.setdefault(x.strip(), set()).add((int(m.group(2)), m.group(3)))
     return checks, out
 
 
 def cmd_tidy(args) -> int:
     cases = [c for c in load_cases() if "clang-tidy" in c]
     jobs = [(c, f, side) for c in cases for side in ("bad", "ok") for f in c[side]]
+    groups = misra.tidy_groups(misra.tidy_configs([ROOTS[0]]))  # the cases ru-misra reads
+
+    def alone_and_grouped(job):
+        c, f, _side = job
+        spec = c["clang-tidy"]
+        wanted = (spec["check"], spec.get("options") or {}, spec.get("config") or {}, spec.get("message", ""))
+        group = next(g for g in groups for x in g if (x["check"], x["options"], x["config"], x["message"]) == wanted)
+        return (tidy_one(args.clang_tidy, spec, f, [spec]), tidy_one(args.clang_tidy, spec, f, group)[0])
+
     with cf.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
-        outs = list(ex.map(lambda j: tidy_one(args.clang_tidy, j[0]["clang-tidy"], j[1]), jobs))
-    per = {}
-    for (c, f, side), (checks, out) in zip(jobs, outs):
+        outs = list(ex.map(alone_and_grouped, jobs))
+    per, differences = {}, {}
+    for (c, f, side), ((checks, out), grouped) in zip(jobs, outs):
         check = c["clang-tidy"]["check"]
         e = per.setdefault(c["name"], {"case": c["name"], "guideline": c["guideline"], "tool": "clang-tidy",
                                        "claimed": True, "id": check, "target": "host", "proven": False,
                                        "problems": [], "files": []})
         e["files"].append(rel(f))
+        alone, together = checks.get(check, set()), grouped.get(check, set())
+        if alone != together:
+            differences.setdefault(c["name"], []).append(
+                f"{rel(f)}: [{check}] differs in the grouped call ru-misra makes: alone {sorted(alone)}, "
+                f"grouped {sorted(together)}")
         if side == "bad":
-            missing = sorted(set(lines_for(c["marks"][f], "clang-tidy")) - checks.get(check, set()))
+            missing = sorted(set(lines_for(c["marks"][f], "clang-tidy")) - {line for line, _ in alone})
             if missing:
                 e["problems"].append(f"{rel(f)}: expected [{check}] on line(s) {', '.join(map(str, missing))}, "
                                      f"got:\n{out.strip() or '(no output)'}")
@@ -344,6 +354,9 @@ def cmd_tidy(args) -> int:
             else:
                 e["problems"] = []
         e["proven"] = not e["problems"] and not a
+        if e["case"] in differences:  # never an accepted anomaly
+            e["problems"] += differences[e["case"]]
+            e["proven"] = False
     return finish(results, [e for e in results if e["problems"]], args.results, "clang-tidy")
 
 
