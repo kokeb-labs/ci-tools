@@ -6,7 +6,8 @@ finding. Standard library only (PyYAML for a YAML equivalents file).
                    [--equivalents FILE] [--max N] [--changed-since REF [--changed-scope lines|files]]
                    [--changed-diff FILE] --out MUTANTS_JSON
   mutate.py run    --root DIR --mutants MUTANTS_JSON [--shard I --shards N] [--workers N] [--build-parallel N]
-                   [--cmake-args ARGS] [--source-dir DIR] [--build-target T] [--ctest-args ARGS] [--timeout-factor F]
+                   [--cmake-args ARGS] [--source-dir DIR] [--build-target T] [--ctest-args ARGS]
+                   [--first-tests "PREFIX=TEST ..."] [--timeout-factor F]
                    --out RESULTS_JSON
   mutate.py report --mutants MUTANTS_JSON --results DIR_OR_FILE ... [--level standard|high] [--threshold PCT]
                    [--report-dir DIR] [--summary FILE] [--github-output FILE] [--enforce true|false]
@@ -41,6 +42,10 @@ the shard: apply the edit, build incrementally, ctest with a timeout of --timeou
 test passed), compile_error (a generated edit that does not compile: excluded from the score), broken (a catalogue
 edit whose old text is not in the file, or that does not compile: the catalogue drifted from the code).
 
+--first-tests names the test program of a part: a mutant under PREFIX first builds and runs TEST alone (a target and
+the ctest test of the same name), and is killed when that fails. A mutant that TEST does not kill gets the full build
+and every test, so a survivor has always passed everything.
+
 report: kill rate = killed / (killed + survived). level high requires 100 % and no broken mutant; standard requires
 80 %; --threshold overrides the percentage. Writes mutation-report.json (the mutation-testing-elements schema,
 version 2), mutation-report.md and annotations for survivors, and exits 1 when the policy fails (with --enforce).
@@ -57,6 +62,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -401,14 +407,39 @@ def cmd_list(a) -> int:
 
 # -------------------------------------------------------------------------------------------------------------- run
 
-def shard_of(mid: str, shards: int) -> int:
-    return int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16) % shards
+def shard(mutants: list[dict], index: int, shards: int) -> list[dict]:
+    # Dealt out in turn in source order: a mutant costs what its file costs to rebuild, so neighbours cost about the
+    # same and every shard gets its share of the slow files.
+    todo = sorted((m for m in mutants if not m["equivalent"]), key=lambda m: (m["file"], m["line"], m["id"]))
+    return todo[index::shards]
 
 
 def copy_tree(src: str, dst: str) -> None:
     def ignore(d, names):
         return [n for n in names if n in SKIP_DIRS or (n.startswith("build") and os.path.isdir(os.path.join(d, n)))]
     shutil.copytree(src, dst, ignore=ignore, symlinks=True)
+
+
+def parse_first_tests(text: str) -> dict[str, str]:
+    first = {}
+    for word in text.split():
+        prefix, sep, target = word.partition("=")
+        if not (prefix and sep and re.fullmatch(r"[A-Za-z0-9_.+-]+", target)):
+            raise ValueError(f"first_tests: '{word}' is not path-prefix=test-program")
+        first[prefix] = target
+    return first
+
+
+def first_test_of(path: str, first: dict[str, str]) -> str:
+    """The test program of the longest prefix of the path; empty when none matches."""
+    return first[max(hits, key=len)] if (hits := [p for p in first if path.startswith(p)]) else ""
+
+
+def kill_group(pgid: int) -> None:
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass  # nothing is left of the group (macOS answers EPERM for a group of zombies)
 
 
 class Worker:
@@ -420,12 +451,18 @@ class Worker:
         self.timeout = 600.0
 
     def sh(self, cmd: list[str], timeout: float | None = None) -> tuple[int, str]:
+        # The command leads its own process group, and whatever is left of the group is killed when the command ends
+        # or times out: a mutant that loops for ever must not keep a core from the mutants after it.
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                             start_new_session=True)
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-            return p.returncode, p.stdout + p.stderr
-        except subprocess.TimeoutExpired as e:
-            out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-            return -999, out
+            out, _ = p.communicate(timeout=timeout)
+            return p.returncode, out
+        except subprocess.TimeoutExpired:
+            kill_group(p.pid)
+            return -999, p.communicate()[0]
+        finally:
+            kill_group(p.pid)
 
     def configure(self) -> tuple[bool, str]:
         cmd = ["cmake", "-S", os.path.join(self.src, self.a.source_dir), "-B", self.build, "-G", "Ninja",
@@ -435,16 +472,25 @@ class Worker:
         rc, out = self.sh(cmd + shlex.split(self.a.cmake_args))
         return rc == 0, out
 
-    def build_cmd(self) -> list[str]:
+    def build_cmd(self, target: str = "") -> list[str]:
         cmd = ["cmake", "--build", self.build, "--parallel", str(self.a.build_parallel)]
-        if self.a.build_target:
-            cmd += ["--target", self.a.build_target]
+        target = target or self.a.build_target
+        if target:
+            cmd += ["--target", target]
         return cmd
 
     def test_cmd(self, timeout: float) -> list[str]:
         return ["ctest", "--test-dir", self.build, "--output-on-failure", "--no-tests=error", "--stop-on-failure",
                 "--timeout", str(int(timeout)), "--parallel", str(self.a.build_parallel)] + shlex.split(
                     self.a.ctest_args)
+
+    def first_test(self, target: str) -> tuple[bool, int, str]:
+        """Build one test program and run the test of the same name: (it built, ctest's exit code, output)."""
+        rc, out = self.sh(self.build_cmd(target), timeout=max(600.0, self.timeout * 4))
+        if rc != 0:
+            return False, rc, out
+        rc, out = self.sh(self.test_cmd(self.timeout) + ["-R", f"^{re.escape(target)}$"], timeout=self.timeout + 60)
+        return True, rc, out
 
     def baseline(self) -> tuple[bool, str]:
         ok, out = self.configure()
@@ -459,6 +505,11 @@ class Worker:
         if rc != 0:
             return False, "tests failed:\n" + out[-4000:]
         self.timeout = max(30.0, elapsed * self.a.timeout_factor)
+        # A first test that cannot run would count as a kill of every mutant it is given.
+        for target in sorted(set(self.a.first.values())):
+            built, rc, out = self.first_test(target)
+            if not built or rc != 0:
+                return False, f"first_tests: {target} does not build and pass on its own:\n" + out[-4000:]
         return True, f"baseline passed in {elapsed:.1f} s; mutant test timeout {self.timeout:.0f} s"
 
     def mutate(self, m: dict) -> dict:
@@ -487,6 +538,13 @@ class Worker:
         try:
             with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as fh:
                 fh.write(edited)
+            first = first_test_of(m["file"], self.a.first)
+            if first:
+                # Most mutants die in the tests of their own part: only one that does not needs everything.
+                built, rc, out = self.first_test(first)
+                if built and rc != 0:
+                    res.update(status="killed", note="timed out" if rc == -999 else f"failed: {first}")
+                    return res
             rc, out = self.sh(self.build_cmd(), timeout=max(600.0, self.timeout * 4))
             if rc != 0:
                 if "static_assert" in out or "static assertion" in out:
@@ -521,7 +579,7 @@ def cmd_run(a) -> int:
     root = os.path.abspath(a.root)
     with open(a.mutants, encoding="utf-8") as fh:
         doc = json.load(fh)
-    todo = [m for m in doc["mutants"] if not m["equivalent"] and shard_of(m["id"], a.shards) == a.shard]
+    todo = shard(doc["mutants"], a.shard, a.shards)
     print(f"shard {a.shard + 1}/{a.shards}: {len(todo)} mutant(s), {a.workers} worker(s)")
     results: list[dict] = []
     started = time.monotonic()
@@ -751,6 +809,7 @@ def main() -> int:
     p.add_argument("--source-dir", default=".")
     p.add_argument("--build-target", default="")
     p.add_argument("--ctest-args", default="")
+    p.add_argument("--first-tests", default="", help="path-prefix=test-program words: run before everything else")
     p.add_argument("--timeout-factor", type=float, default=3.0)
     p.add_argument("--work-dir", default="")
     p.add_argument("--out", required=True)
@@ -769,6 +828,11 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "run" and not (0 <= a.shard < a.shards):
         ap.error("--shard must be in [0, --shards)")
+    if a.cmd == "run":
+        try:
+            a.first = parse_first_tests(a.first_tests)
+        except ValueError as e:
+            ap.error(str(e))
     return {"list": cmd_list, "run": cmd_run, "report": cmd_report, "selftest": cmd_selftest}[a.cmd](a)
 
 
