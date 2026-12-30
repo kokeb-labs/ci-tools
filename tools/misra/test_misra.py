@@ -293,7 +293,7 @@ class Tidy(unittest.TestCase):
             fake = os.path.join(d, "clang-tidy")
             with open(fake, "w", encoding="utf-8") as fh:
                 fh.write(FAKE_TIDY.format(python=sys.executable, log=log))
-            os.chmod(fake, 0o755)
+            os.chmod(fake, 0o700)
             compdb = os.path.join(d, "compile_commands.json")
             with open(compdb, "w", encoding="utf-8") as fh:
                 json.dump([{"directory": d, "file": f, "command": f"c++ -DN={n} -c {f}"}
