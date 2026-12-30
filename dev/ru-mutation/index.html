@@ -1035,6 +1035,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-parts-own-tests-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A part's own tests first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#equivalents-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1779,6 +1790,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-parts-own-tests-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A part's own tests first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#equivalents-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1977,24 +1999,35 @@ behaviour; never by deleting the mutant.</p>
 <p>Comments, string and character literals and preprocessor lines are never edited, and binary operators only when
 written with a space on each side, so template brackets, <code>-&gt;</code>, <code>&lt;&lt;</code> and <code>&gt;&gt;</code> stay as they are. A generated mutant's
 id hashes its file, operator and line text, so it survives unrelated edits and can be listed as equivalent.</p>
+<h2 id="a-parts-own-tests-first">A part's own tests first<a class="headerlink" href="#a-parts-own-tests-first" title="Permanent link">&para;</a></h2>
+<p>A mutant in a widely included header rebuilds most of the tests, yet the tests of its own part usually kill it. Name
+them in <code>first_tests</code>, and a mutant builds and runs that one program first:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">      </span><span class="nt">first_tests</span><span class="p">:</span><span class="w"> </span><span class="s">"lib/utils/=utils_tests</span><span class="nv"> </span><span class="s">lib/dma/=dma_tests"</span>
+</span></code></pre></div>
+<p>Each word is <code>path-prefix=test-program</code>: a CMake target and the ctest test of the same name. The longest matching
+prefix wins. A mutant the program does not kill gets the full build and every test, so a survivor has always passed
+everything. The unedited tree must pass each named program first, or the shard stops. One verdict can differ from a run
+without the input: a mutant that a part's tests kill but that does not compile in another part counts as killed, not as
+<code>compile_error</code>.</p>
 <h2 id="equivalents-file">Equivalents file<a class="headerlink" href="#equivalents-file" title="Permanent link">&para;</a></h2>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">equivalent</span><span class="p">:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">clamp-low-equal</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Clamp returns low for value == low on both paths, so &lt; and &lt;= cannot be told apart.</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">equivalent</span><span class="p">:</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">clamp-low-equal</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Clamp returns low for value == low on both paths, so &lt; and &lt;= cannot be told apart.</span>
 </span></code></pre></div>
 <p>A plain mapping <code>id: reason</code> works too. An id that matches no mutant fails the listing, so the file cannot rot.</p>
 <h2 id="caller">Caller<a class="headerlink" href="#caller" title="Permanent link">&para;</a></h2>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">mutation</span><span class="p">:</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kokeb-labs/ci-tools/.github/workflows/ru-mutation.yml@v1</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">permissions</span><span class="p">:</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">cmake_args</span><span class="p">:</span><span class="w"> </span><span class="s">"-DMYLIB_BUILD_TESTS=ON"</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">mutate_paths</span><span class="p">:</span><span class="w"> </span><span class="s">"inc</span><span class="nv"> </span><span class="s">src"</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="nt">equivalents_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docs/equivalent-mutants.yml</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="nt">shards</span><span class="p">:</span><span class="w"> </span><span class="s">"2"</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">mutation</span><span class="p">:</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kokeb-labs/ci-tools/.github/workflows/ru-mutation.yml@v1</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">permissions</span><span class="p">:</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="nt">cmake_args</span><span class="p">:</span><span class="w"> </span><span class="s">"-DMYLIB_BUILD_TESTS=ON"</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="nt">mutate_paths</span><span class="p">:</span><span class="w"> </span><span class="s">"inc</span><span class="nv"> </span><span class="s">src"</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="nt">equivalents_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docs/equivalent-mutants.yml</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">      </span><span class="nt">shards</span><span class="p">:</span><span class="w"> </span><span class="s">"2"</span>
 </span></code></pre></div>
 <h2 id="report">Report<a class="headerlink" href="#report" title="Permanent link">&para;</a></h2>
 <p>Survivors and broken mutants become annotations on their line. The run summary has the kill rate and a table of
@@ -2010,9 +2043,9 @@ mutant counts as touched when the line its old text sits on, or its own entry in
 Equivalents are checked against all mutants first, so a stale id still fails. The shard count is cut to one per 40
 mutants (at most <code>shards</code>); when no mutant is in the diff no shard runs and the report passes with a note. The
 checkout takes the full history, because the diff needs the merge base; a diff that cannot be made fails the job.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">      </span><span class="nt">changed_only</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.event_name == 'pull_request' &amp;&amp; !contains(github.event.pull_request.labels.*.name, 'full-ci') }}</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">      </span><span class="nt">base_ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.event.pull_request.base.sha }}</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">      </span><span class="nt">changed_only</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.event_name == 'pull_request' &amp;&amp; !contains(github.event.pull_request.labels.*.name, 'full-ci') }}</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">      </span><span class="nt">base_ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.event.pull_request.base.sha }}</span>
 </span></code></pre></div>
 <p>Run the full set where the evidence is needed (release tags, the default branch, a merge queue). The default is off:
 every mutant runs.</p>
@@ -2093,6 +2126,12 @@ every mutant runs.</p>
 <td>string</td>
 <td>empty</td>
 <td>Extra ctest arguments, e.g. -L unit to run only the fast tests</td>
+</tr>
+<tr>
+<td><code>first_tests</code></td>
+<td>string</td>
+<td>empty</td>
+<td>Space-separated path-prefix=test-program words (a CMake target and the ctest test of the same name; the longest prefix wins). A mutant under the prefix builds and runs that program first, and everything only when the program does not kill it. Empty: every mutant builds and runs everything.</td>
 </tr>
 <tr>
 <td><code>compiler</code></td>
