@@ -6,6 +6,7 @@
 #   sanitizers  clang build with AddressSanitizer and UndefinedBehaviorSanitizer, ctest
 #   fuzz        libFuzzer (clang, ASan, UBSan) on every fuzz_* target, from the committed seeds plus a cached
 #               corpus; seconds per target by level (60, 120, 600). Runs when fuzz_cmake_args is set.
+# Targets run in parallel, one per core; the seconds per target do not change.
 # Complexity, coverage and sanitizers run as steps of one job (separate_jobs: true gives one job each); fuzzing is
 # its own job. Each check fails on its limits when `enforce` is true, and a failing check does not stop the others.
 # The limits default to the level's; any can be overridden.
@@ -286,14 +287,21 @@ jobs:
         if: ${{ !cancelled() && inputs.run_coverage && steps.l.outcome == 'success' && steps.checkout.outcome == 'success' }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
-            if sudo timeout 180 apt-get update -q && sudo timeout 600 apt-get install -y -q --no-install-recommends gcc-14 g++-14 cmake ninja-build; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then echo "::error::apt-get install failed"; exit 1; fi
-            sleep $((attempt * 15))
-          done
+          # apt only for what the runner image lacks: apt-get update alone can stall for many minutes.
+          need=()
+          command -v g++-14 >/dev/null && command -v gcov-14 >/dev/null || need+=(gcc-14 g++-14)
+          command -v cmake >/dev/null || need+=(cmake)
+          command -v ninja >/dev/null || need+=(ninja-build)
+          if [ "${#need[@]}" -gt 0 ]; then
+            for attempt in 1 2 3; do
+              echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
+              if sudo timeout 180 apt-get update -q && sudo timeout 600 apt-get install -y -q --no-install-recommends "${need[@]}"; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then echo "::error::apt-get install failed"; exit 1; fi
+              sleep $((attempt * 15))
+            done
+          fi
           cat > "$RUNNER_TEMP/req-gcovr.txt" <<'REQ'
           gcovr==8.7 --hash=sha256:2a68612c5981c388537f2e236c231a5d788b8bd9e406d13ced662c97b17e9784
           Pygments==2.21.0 --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9
@@ -413,14 +421,21 @@ jobs:
         if: ${{ !cancelled() && inputs.run_sanitizers && steps.checkout.outcome == 'success' }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
-            if sudo timeout 180 apt-get update -q && sudo timeout 600 apt-get install -y -q --no-install-recommends clang cmake ninja-build; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then echo "::error::apt-get install failed"; exit 1; fi
-            sleep $((attempt * 15))
-          done
+          # apt only for what the runner image lacks: apt-get update alone can stall for many minutes.
+          need=()
+          command -v clang++ >/dev/null || need+=(clang)
+          command -v cmake >/dev/null || need+=(cmake)
+          command -v ninja >/dev/null || need+=(ninja-build)
+          if [ "${#need[@]}" -gt 0 ]; then
+            for attempt in 1 2 3; do
+              echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
+              if sudo timeout 180 apt-get update -q && sudo timeout 600 apt-get install -y -q --no-install-recommends "${need[@]}"; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then echo "::error::apt-get install failed"; exit 1; fi
+              sleep $((attempt * 15))
+            done
+          fi
           clang++ --version | head -1
       - &san-build
         name: Configure and build with AddressSanitizer and UndefinedBehaviorSanitizer
@@ -517,15 +532,23 @@ jobs:
       - name: Install clang 18 and libFuzzer
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
-            if sudo timeout 180 apt-get update -q &&
-              sudo timeout 600 apt-get install -y -q --no-install-recommends clang-18 libclang-rt-18-dev cmake ninja-build; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then echo "::error::apt-get install failed"; exit 1; fi
-            sleep 10
-          done
+          # apt only for what the runner image lacks: apt-get update alone can stall for many minutes.
+          need=()
+          command -v clang++-18 >/dev/null || need+=(clang-18)
+          dpkg-query -W -f='${Status}' libclang-rt-18-dev 2>/dev/null | grep -q 'ok installed' || need+=(libclang-rt-18-dev)
+          command -v cmake >/dev/null || need+=(cmake)
+          command -v ninja >/dev/null || need+=(ninja-build)
+          if [ "${#need[@]}" -gt 0 ]; then
+            for attempt in 1 2 3; do
+              echo 'Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
+              if sudo timeout 180 apt-get update -q &&
+                sudo timeout 600 apt-get install -y -q --no-install-recommends "${need[@]}"; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then echo "::error::apt-get install failed"; exit 1; fi
+              sleep 10
+            done
+          fi
           clang++-18 --version | head -1
       - name: Build the fuzz targets
         env:
@@ -540,6 +563,9 @@ jobs:
           find build-fuzz -type f -perm -u+x -name 'fuzz_*' ! -name 'fuzz_replay_*' | sort > fuzz-targets.txt
           if [ ! -s fuzz-targets.txt ]; then
             echo "::error::fuzz_cmake_args is set but the build has no fuzz_<name> executable"; exit 1
+          fi
+          if [ -n "$(sed 's#.*/##' fuzz-targets.txt | sort | uniq -d)" ]; then
+            echo "::error::two fuzz targets have the same file name; they would share a corpus and a log"; exit 1
           fi
           cat fuzz-targets.txt
       - name: Restore the corpus
@@ -557,6 +583,23 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p fuzz-crashes
+          # One libFuzzer process per core, each for the full time, each with its own log. A target that fails leaves
+          # <name>.failed; the results are reported in order once all targets have run.
+          # shellcheck disable=SC2329  # called through the exported function below
+          fuzz_one() {
+            name=$(basename "$1")
+            corpus="fuzz-corpus/$name"
+            mkdir -p "$corpus"
+            seeds="$SOURCE_DIR/tests/fuzz/corpus/$name"
+            [ -d "$seeds" ] || seeds=""
+            "$1" -max_total_time="$SECONDS_PER_TARGET" -print_final_stats=1 -artifact_prefix="fuzz-crashes/$name-" \
+              "$corpus" ${seeds:+"$seeds"} > "fuzz-crashes/$name.log" 2>&1 || touch "fuzz-crashes/$name.failed"
+          }
+          export -f fuzz_one
+          jobs=$(nproc)
+          echo "$(wc -l < fuzz-targets.txt) target(s), $jobs at a time, ${SECONDS_PER_TARGET} s each"
+          # shellcheck disable=SC2016  # the inner shell expands $1
+          tr '\n' '\0' < fuzz-targets.txt | xargs -0 -n 1 -P "$jobs" bash -c 'fuzz_one "$1"' _
           status=0
           {
             echo "### Fuzzing, ${SECONDS_PER_TARGET} s per target (${{ inputs.level }} level)"
@@ -566,22 +609,18 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           while read -r bin; do
             name=$(basename "$bin")
-            corpus="fuzz-corpus/$name"
-            mkdir -p "$corpus"
-            seeds="$SOURCE_DIR/tests/fuzz/corpus/$name"
-            [ -d "$seeds" ] || seeds=""
             log="fuzz-crashes/$name.log"
             result=pass
-            if ! "$bin" -max_total_time="$SECONDS_PER_TARGET" -print_final_stats=1 -artifact_prefix="fuzz-crashes/$name-" \
-                "$corpus" ${seeds:+"$seeds"} > "$log" 2>&1; then
+            if [ -e "fuzz-crashes/$name.failed" ]; then
               result="**fail**"
               status=1
               echo "::error::$name found a failing input: see the fuzz-crashes artifact"
+              echo "--- $name, end of its log ---"
               tail -n 40 "$log"
             fi
             runs=$(sed -n 's/^stat::number_of_executed_units: *//p' "$log" | tail -1)
-            edges=$(grep -o 'cov: [0-9]*' "$log" | tail -1 | cut -d' ' -f2)
-            echo "| \`$name\` | ${runs:-?} | ${edges:-?} | $(find "$corpus" -type f | wc -l) | $result |" >> "$GITHUB_STEP_SUMMARY"
+            edges=$(grep -o 'cov: [0-9]*' "$log" | tail -1 | cut -d' ' -f2 || true)
+            echo "| \`$name\` | ${runs:-?} | ${edges:-?} | $(find "fuzz-corpus/$name" -type f | wc -l) | $result |" >> "$GITHUB_STEP_SUMMARY"
           done < fuzz-targets.txt
           if [ "$status" -ne 0 ]; then
             echo >> "$GITHUB_STEP_SUMMARY"

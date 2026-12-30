@@ -18,7 +18,11 @@ minute, instead of four. `separate_jobs: true` runs each check in a job of its o
 
 With `fuzz_cmake_args` set, libFuzzer (clang 18, ASan, UBSan) runs every `fuzz_<name>` target for the level's
 seconds (60, 120, 600), seeded from `tests/fuzz/corpus/fuzz_<name>/` and a cached corpus. Fuzzing is long, so it is
-always a job of its own, in parallel with the checks above.
+always a job of its own, in parallel with the checks above. Its targets run side by side, one per runner core, each
+for the full number of seconds and with its own log (`<target>.log` in the `-fuzz-crashes` artifact); a failing
+target's log ends up in the job output under its name.
+
+The install steps call apt only for a tool the runner image lacks.
 
 Python tools are installed from pinned versions checked against their SHA-256 hashes, and each version was at
 least three weeks old when it was pinned.
