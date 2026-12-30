@@ -57,6 +57,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -411,6 +412,13 @@ def copy_tree(src: str, dst: str) -> None:
     shutil.copytree(src, dst, ignore=ignore, symlinks=True)
 
 
+def kill_group(pgid: int) -> None:
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass  # nothing is left of the group (macOS answers EPERM for a group of zombies)
+
+
 class Worker:
     def __init__(self, root: str, work: str, a):
         self.src = os.path.join(work, "src")
@@ -420,12 +428,18 @@ class Worker:
         self.timeout = 600.0
 
     def sh(self, cmd: list[str], timeout: float | None = None) -> tuple[int, str]:
+        # The command leads its own process group, and whatever is left of the group is killed when the command ends
+        # or times out: a mutant that loops for ever must not keep a core from the mutants after it.
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                             start_new_session=True)
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-            return p.returncode, p.stdout + p.stderr
-        except subprocess.TimeoutExpired as e:
-            out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-            return -999, out
+            out, _ = p.communicate(timeout=timeout)
+            return p.returncode, out
+        except subprocess.TimeoutExpired:
+            kill_group(p.pid)
+            return -999, p.communicate()[0]
+        finally:
+            kill_group(p.pid)
 
     def configure(self) -> tuple[bool, str]:
         cmd = ["cmake", "-S", os.path.join(self.src, self.a.source_dir), "-B", self.build, "-G", "Ninja",
