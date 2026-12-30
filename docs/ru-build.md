@@ -58,7 +58,7 @@ jobs:
   with the scope of the run (`idf_scope`, below) and outputs the matrix, with the versions and apps in the run
   summary.
 - **`build`** builds every build type of one app and IDF version (`group_build_types`): it checks out, restores
-  the pip and compiler (ccache) caches (skipped with `clean_build`) and installs the tools' `requirements.txt`.
+  the pip and compiler (ccache) caches (skipped with `clean_build`); a pull request saves no compiler cache and installs the tools' `requirements.txt`.
   With `idf_install: native` (default) it resolves the IDF version to a commit, restores `~/esp-idf` and
   `~/.espressif` for the matrix target from the cache keyed by that commit (or clones the IDF and runs
   `install.sh <target>` once when the key is new), installs a pinned, hash-checked ccache and runs `build_app.sh`

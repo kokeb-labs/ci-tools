@@ -15,6 +15,13 @@ that heading.
 
 ## [Unreleased]
 
+### Changed
+
+- `ru-build` and `ru-cmake-matrix`: a pull request restores the compiler cache but no longer saves one. The default
+  branch's runs save it, so copies per pull request no longer push a repository over its 10 GB cache limit.
+- `ru-mkdocs-publish`: a run of the default branch does not publish when the site already holds a newer commit, so a
+  repository may let its main runs run side by side.
+
 ## [1.34.0] - 2026-12-29
 
 ### Fixed

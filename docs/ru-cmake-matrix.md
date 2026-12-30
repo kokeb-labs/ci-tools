@@ -70,7 +70,8 @@ Two calls in one run need distinct `artifact_prefix` values only when they share
 
 At most `max_parallel` configurations build at once (`strategy.max-parallel`), and each `cmake --build` and ctest
 uses `build_parallel` jobs (default: the runner's processor count). Each configuration keeps its own ccache in the
-Actions cache, keyed by toolchain and entry name; `ccache: false` turns it off. The Arm toolchain archive is cached
+Actions cache, keyed by toolchain and entry name; `ccache: false` turns it off. A pull request
+restores the cache and saves none, so its copies do not push the default branch's caches out of the 10 GB limit. The Arm toolchain archive is cached
 too and checked against its SHA-256 on every run, so a cache entry cannot change the compiler.
 
 ## Results
@@ -118,8 +119,8 @@ configuration's artifact holds `result.json` and, when tests ran, `junit.xml`.
 | Job | Permissions | Steps |
 | --- | --- | --- |
 | `plan` (configurations) | `contents: read` | `actions/checkout`; `actions/checkout`; Install PyYAML (pinned, hash-checked); Plan the configurations |
-| `build` | `contents: read` | `actions/checkout`; Initialise the listed submodules; `actions/checkout`; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report |
-| `build-esp-idf` | `contents: read` | `actions/checkout`; Initialise the listed submodules; `actions/checkout`; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report |
+| `build` | `contents: read` | `actions/checkout`; Initialise the listed submodules; `actions/checkout`; Restore the Arm GNU toolchain archive; Install the toolchain (toolchain.json); Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report; Save the compiler cache |
+| `build-esp-idf` | `contents: read` | `actions/checkout`; Initialise the listed submodules; `actions/checkout`; ESP-IDF version; Restore the compiler cache; Configure, build and test ${{ matrix.entry.name }}; Upload the result and test report; Save the compiler cache |
 | `report` (matrix result) | `contents: read` | `actions/checkout`; Download the results; Result of every configuration |
 <!-- /generated -->
 
