@@ -82,7 +82,7 @@
     
       
     
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/kokeb/plex-sans-400.woff2">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/kokeb/kb-sans-400.woff2">
   <link rel="stylesheet" media="print" onload="this.media='all'" href="../assets/kokeb/fonts-2.css">
   <noscript><link rel="stylesheet" href="../assets/kokeb/fonts-2.css"></noscript>
 
@@ -1970,7 +1970,7 @@ a versioned site with <a href="https://github.com/jimporter/mike">mike</a>, with
 says what its pages contain.</p>
 <h2 id="where-the-theme-comes-from">Where the theme comes from<a class="headerlink" href="#where-the-theme-comes-from" title="Permanent link">&para;</a></h2>
 <p>The theme, the plugin, figkit and the pinned toolchain are the <code>kokeb-mkdocs-theme</code> package in
-<a href="https://github.com/kokeb-labs/ci-tools/blob/55635db5eb27aa0245ddb46fa0cacec79d1bb586/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a>. Every job installs it with pip from
+<a href="https://github.com/kokeb-labs/ci-tools/blob/b2c5a2dd524cf12ec7aac2109820b65317635489/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a>. Every job installs it with pip from
 <strong>the commit this workflow runs from</strong> (the <code>job</code> context's <code>workflow_repository</code> and <code>workflow_sha</code>), so a caller
 pinned to <code>@v1</code> builds with the theme released in <code>v1</code>, and a branch under review builds with that branch's theme.
 <code>theme_ref</code> overrides the ref. A repository's own <code>requirements-docs.txt</code>, if it has one, is installed afterwards
@@ -2043,7 +2043,7 @@ the permissions of every job of a called workflow before the run starts, whateve
 <tr>
 <td><code>deploy</code></td>
 <td><code>contents: write</code></td>
-<td>Versioned: prune the pre-MkDocs site from <code>gh-pages</code> (<code>prune_legacy</code>), <code>mike deploy</code>, add the API reference to the version folder, <code>mike set-default latest</code>, root <code>404.html</code>, push (never force). Unversioned: <code>kokeb-docs publish-root</code> commits the built site as the whole branch, push (never force)</td>
+<td>Versioned: prune the pre-MkDocs site from <code>gh-pages</code> (<code>prune_legacy</code>), commit the site of the <code>build</code> job as the version (<code>kokeb-docs publish-version</code>, mike without a build of its own: the published site is the checked one, with what <code>check_commands</code> generated), <code>mike set-default latest</code>, root <code>404.html</code>, push (never force). Unversioned: <code>kokeb-docs publish-root</code> commits the built site as the whole branch, push (never force)</td>
 </tr>
 </tbody>
 </table>
