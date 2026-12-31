@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.37.4] - 2026-12-31
+
 ### Changed
 
 - `ru-cmake-matrix`: the default container of esp-idf entries (`esp_idf_image`) is ESP-IDF v5.5.7, pinned by digest (was
