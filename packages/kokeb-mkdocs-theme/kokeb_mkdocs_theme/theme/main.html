@@ -77,7 +77,8 @@
   </script>
   {#- Material wraps every table in a div.md-typeset__scrollwrap that scrolls sideways when the table is wider than the
       column. A scroll container the keyboard cannot reach fails axe `scrollable-region-focusable`, so a wrapper that
-      overflows becomes a focusable region named after the heading above its table, and keys scroll it. -#}
+      overflows becomes a focusable region named after the heading above its table, and keys scroll it. The classes
+      kb-more-left and kb-more-right say on which side columns are hidden; kokeb.css fades that side. -#}
   <script>
     (function () {
       function name(wrap) {
@@ -90,6 +91,11 @@
           if (el && el.classList && el.classList.contains("md-content__inner")) { el = null; }
         }
         return (text ? text + ": table" : "Table") + ", scrolls sideways";
+      }
+      function more(w) {
+        var rest = w.scrollWidth - w.clientWidth, left = Math.abs(w.scrollLeft);
+        w.classList.toggle("kb-more-left", rest > 1 && left > 1);
+        w.classList.toggle("kb-more-right", rest > 1 && left < rest - 1);
       }
       function scrollable() {
         var wraps = document.querySelectorAll(".md-typeset__scrollwrap");
@@ -104,6 +110,7 @@
             w.removeAttribute("role");
             w.removeAttribute("aria-label");
           }
+          more(w);
         }
       }
       var timer = 0;
@@ -111,6 +118,10 @@
       scrollable();
       window.addEventListener("resize", later);
       window.addEventListener("load", later);
+      document.addEventListener("scroll", function (e) {
+        var w = e.target;
+        if (w.classList && w.classList.contains("md-typeset__scrollwrap")) { more(w); }
+      }, {capture: true, passive: true});
       if (window.MutationObserver) {
         new MutationObserver(later).observe(document.body, {childList: true, subtree: true});
       }

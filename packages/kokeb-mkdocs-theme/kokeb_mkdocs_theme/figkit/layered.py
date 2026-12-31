@@ -210,7 +210,7 @@ def get_layout(fid: str, spec: dict, label_h: dict, lock_dir) -> dict:
                 if old is not None and {k: v for k, v in old.items() if k != "engine"} == \
                         {k: v for k, v in lock.items() if k != "engine"}:
                     return old
-                path.write_text(dump_lock(lock))
+                path.write_text(dump_lock(lock), newline="\n")
                 _MODE.diffs.append((fid, "written"))
             return lock
         if old is None:

@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ET
 
 import yaml
@@ -52,6 +53,13 @@ def outputs(model_path: pathlib.Path, lock_dir: pathlib.Path) -> dict[str, str]:
 
 def dot_available() -> bool:
     return shutil.which("dot") is not None
+
+
+def setUpModule() -> None:
+    """The figures here are brand 1, whatever brand the repository's own site, found from the working directory, uses."""
+    p = unittest.mock.patch.dict(os.environ, KOKEB_DOCS_BRAND="1")
+    p.start()
+    unittest.addModuleCleanup(p.stop)
 
 
 class NoGraphviz:
