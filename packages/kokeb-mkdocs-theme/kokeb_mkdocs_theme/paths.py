@@ -17,6 +17,8 @@ import os
 import pathlib
 import re
 
+import yaml
+
 CONFIG_NAMES = ("mkdocs.yml", "_config/mkdocs.yml")
 """Where a repository keeps its site configuration, relative to the repository root."""
 
@@ -81,3 +83,56 @@ def is_site_root(folder: pathlib.Path) -> bool:
 
 
 SKIP_DIRS = {".git", "build", "site", "node_modules", ".venv", "venv", "third_party", "_doxygen", "lib", "external"}
+
+
+class _Loader(yaml.SafeLoader):
+    """The configuration as plain data. MkDocs' own tags (``!ENV``, ``!!python/name:``) are read as None, never run."""
+
+
+_Loader.add_multi_constructor("", lambda loader, suffix, node: None)
+
+
+def _brand_in(text: str) -> int:
+    """``brand`` of the kokeb plugin in the text of a site configuration; 1 when it is absent or the text isn't YAML."""
+    try:
+        data = yaml.load(text, _Loader)
+    except yaml.YAMLError:
+        return 1
+    plugins = data.get("plugins") if isinstance(data, dict) else None
+    for entry in [plugins] if isinstance(plugins, dict) else plugins if isinstance(plugins, list) else []:
+        options = entry.get("kokeb") if isinstance(entry, dict) else None
+        if isinstance(options, dict) and options.get("brand") == 2:
+            return 2
+    return 1
+
+
+_BRAND_OF: dict[str, int] = {}
+
+
+def brand() -> int:
+    """The brand of the site: ``KOKEB_DOCS_BRAND``, else ``brand:`` of the kokeb plugin in the site configuration, else 1.
+
+    Brand 1 is the look every site had when the choice was added; it stays the default for the whole v1 line, so a
+    release of the theme changes no site. Brand 2 is black, gold and ivory with IBM Plex.
+    """
+    env = os.environ.get("KOKEB_DOCS_BRAND", "").strip()
+    if env:
+        if env not in ("1", "2"):
+            raise SystemExit(f"KOKEB_DOCS_BRAND is {env!r}: 1 or 2")
+        return int(env)
+    config = config_path()
+    key = str(config)
+    if key in _BRAND_OF:
+        return _BRAND_OF[key]
+    try:
+        _BRAND_OF[key] = _brand_in(config.read_text(encoding="utf-8")) if config else 1
+    except OSError:
+        _BRAND_OF[key] = 1
+    return _BRAND_OF[key]
+
+
+def brand_file(kind: str) -> pathlib.Path:
+    """The file of the theme for the brand in use: ``doxygen`` (API stylesheet), ``404`` (root page), ``licence``."""
+    theme, two = pathlib.Path(__file__).resolve().parent / "theme", "-2" if brand() == 2 else ""
+    return {"doxygen": theme / f"assets/kokeb/kokeb-doxygen{two}.css", "404": theme / f"root-404{two}.html",
+            "licence": theme / f"assets/kokeb/FONTS-LICENSE{two}.txt"}[kind]

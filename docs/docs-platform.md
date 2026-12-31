@@ -17,6 +17,19 @@ The pieces every Kokeb Labs documentation site is built from, where each one liv
 A repository carries no CSS, templates, hooks or requirements file for its site. The workflow installs the theme
 package from its own commit, so a caller pinned to `@v1` builds with the theme released in `v1`.
 
+## When a site changes its look
+
+A theme release never changes the look of a site by itself.
+
+| Choice | Where | Use |
+| --- | --- | --- |
+| Brand of the site | `plugins: - kokeb: {brand: 2}` in `mkdocs.yml` | The normal way. Without it a site keeps brand 1 for the whole `v1` line |
+| Theme version | `theme_ref: v1.36.0` in the caller of `ru-mkdocs-publish.yml` | A site that must not take any theme change for a while. It then gets no fixes either |
+| Trial | `KOKEB_DOCS_BRAND=2 mkdocs serve` | Look at a site before the change |
+
+Change one site in one pull request: set the brand, run `kokeb-docs figures`, look at the pages in light and dark, and
+merge. A site goes back by removing the line. The package tests build a site with each brand.
+
 ## A site in three files
 
 ```yaml title="mkdocs.yml"

@@ -25,8 +25,6 @@ from xml.sax.saxutils import escape
 
 from . import theme as T
 
-SANS = "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-MONO = "'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace"
 
 _METRICS = json.loads((pathlib.Path(__file__).with_name("metrics.json")).read_text())["fonts"]
 
@@ -324,7 +322,7 @@ class Fig:
             self._grow(y + size * 0.3)
         X = self._X(x) if not header else x + self.pad
         Y = self._Y(y) if not header else y
-        fam = f' font-family="{MONO}"' if mono else ""
+        fam = f' font-family="{T.fonts()[1]}"' if mono else ""
         anc = "" if anchor == "start" else f' text-anchor="{anchor}"'
         wt = "" if weight == 400 else f' font-weight="{weight}"'
         rot = f' transform="rotate({rotate} {_f(X)} {_f(Y)})"' if rotate else ""
@@ -827,7 +825,7 @@ class Fig:
         body = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{height}" '
             f'viewBox="0 0 {self.width} {height}" role="img" aria-labelledby="{tid} {did}" '
-            f'font-family="{SANS}">',
+            f'font-family="{T.fonts()[0]}">',
             f'<title id="{tid}">{escape(self.title)}</title>',
             f'<desc id="{did}">{escape(self.alt)}</desc>',
             f'<defs>{"".join(defs)}</defs>' if defs else "",

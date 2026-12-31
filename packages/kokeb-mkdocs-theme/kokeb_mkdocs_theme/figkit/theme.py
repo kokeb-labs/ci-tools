@@ -84,9 +84,61 @@ TONES2: dict[str, dict[str, tuple[str, str, str, str]]] = {
 }
 
 
+#: Brand 2 (black, gold, ivory): one set of values for both palettes, every outline 3:1 or more. A repository draws its
+#: figures with it when its site sets ``brand: 2`` (``paths.brand()``), in the same pull request that commits them.
+#: ``amber`` is the tone of a warning in a figure: orange with a word and a sign, never the brand gold.
+BRAND2_BASE: dict[str, tuple[str, str]] = {
+    "canvas": ("#FFFFFF", "#0B0B0C"),
+    "frame": ("#D6D5D1", "#33332F"),
+    "card": ("#FFFFFF", "#16171A"),
+    "paper": ("#F7F6F2", "#1A1A19"),
+    "ink": ("#0B0B0C", "#F7F6F2"),
+    "ink2": ("#33332F", "#D6D5D1"),
+    "muted": ("#4D4C4A", "#B4B3AF"),
+    "line": ("#85847F", "#75746F"),
+    "hair": ("#D6D5D1", "#33332F"),
+    "rail": ("#6A6967", "#8D8C89"),
+    "on": ("#FFFFFF", "#0B0B0C"),
+}
+BRAND2_TONES: dict[str, dict[str, tuple[str, str, str, str]]] = {
+    "brand": {"light": ("#7E5C12", "#5A420D", "#FBF1D9", "#F6DFA6"), "dark": ("#E8B84A", "#F0CB6E", "#2A2416", "#5A420D")},
+    "blue": {"light": ("#1C5FD6", "#1D4A9E", "#EAF1FD", "#BCD0F5"), "dark": ("#7CB4F0", "#C9DFF9", "#14253A", "#2F4F7C")},
+    "teal": {"light": ("#0F7F71", "#0B5F54", "#E4F4F1", "#A5D9D0"), "dark": ("#35B7A6", "#A5D9D0", "#10302B", "#245C53")},
+    "violet": {"light": ("#7A3FC0", "#4B1168", "#F3ECFB", "#D6C2EF"), "dark": ("#C49AE6", "#E1B9EB", "#261A33", "#523A6E")},
+    "amber": {"light": ("#B4560F", "#7A3606", "#FDF0E6", "#F0C6A3"), "dark": ("#F0944D", "#FFC79A", "#301E10", "#6E4424")},
+    "rose": {"light": ("#B42318", "#8C0000", "#FDECEA", "#F0B8B2"), "dark": ("#F97066", "#FDB8B2", "#341A18", "#6E332E")},
+    "green": {"light": ("#1F7A45", "#14532D", "#E8F5ED", "#AEDCC0"), "dark": ("#5BC98A", "#B5EBCB", "#12291C", "#2A5B3E")},
+    "slate": {"light": ("#6A6967", "#33332F", "#F2F1EC", "#CFCEC9"), "dark": ("#8D8C89", "#D6D5D1", "#232321", "#4D4C4A")},
+    "magenta": {"light": ("#8A4A6B", "#6B3450", "#F8EEF3", "#E2C2D1"), "dark": ("#D99ABD", "#F0CFE0", "#301F29", "#6B4257")},
+}
+BRAND2_TONES.update(ok=BRAND2_TONES["green"], warn=BRAND2_TONES["amber"], fail=BRAND2_TONES["rose"],
+                    na=BRAND2_TONES["slate"], planned=BRAND2_TONES["violet"])
+
+
+def _brand() -> int:
+    from ..paths import brand
+
+    return brand()
+
+
+def fonts() -> tuple[str, str]:
+    """The font stacks (text, monospace) of the brand in use."""
+    if _brand() == 2:
+        return ("'IBM Plex Sans', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                "'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace")
+    return ("Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+            "'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace")
+
+
 def resolve(token: str, theme: str, palette: int = 1) -> str:
     """Hex value of ``token`` in ``theme`` and ``palette``; raises KeyError for an unknown token."""
     i = THEMES.index(theme)
+    if _brand() == 2:
+        if token in BRAND2_BASE:
+            return BRAND2_BASE[token][i]
+        name, _, piece = token.partition(".")
+        if name in BRAND2_TONES and piece in PARTS and (palette >= 2 or name in TONES):
+            return BRAND2_TONES[name][theme][PARTS.index(piece)]
     if palette >= 2 and token in BASE2:
         return BASE2[token][i]
     if token in BASE:

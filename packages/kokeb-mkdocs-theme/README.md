@@ -88,6 +88,25 @@ kokeb-docs publish-root SITE         commit SITE as the whole deployment branch 
 
 ## Brand
 
+A site chooses its brand. Without a choice it keeps brand 1, so a release of this package changes no site:
+
+```yaml
+plugins:
+  - kokeb: {brand: 2}
+```
+
+| Brand | Look | Files |
+| --- | --- | --- |
+| 1 (default) | Indigo, teal, Inter | `kokeb.css`, `fonts.css`, `mark.svg` |
+| 2 | Black `#0B0B0C`, gold `#E8B84A`, ivory `#F7F6F2`, IBM Plex | `brand-2.css` over `kokeb.css`, `fonts-2.css`, `mark-2.svg` |
+
+The choice also sets the colours and font of figkit figures, the Doxygen pages and the root 404 page. Set it and run
+`kokeb-docs figures` in the same pull request, because `kokeb-docs check` compares the committed figures.
+`KOKEB_DOCS_BRAND=2` tries it without a change. `font: embed` figures have no brand 2 subset yet.
+A site carries the files of its own brand only. Brand 2 becomes the default with the next major version of ci-tools.
+
+### Brand 1
+
 Indigo `#0E1726` (primary), teal `#2BB3A3` / `#0B7A72` (accent), ink `#0E1726`; dark surface `#0A111D`. Inter for
 text and JetBrains Mono for code, bundled with the theme (`theme/assets/kokeb/*.woff2`, SIL Open Font License in
 `FONTS-LICENSE.txt`), so no page loads a font from a third party. The mark is a five-point
