@@ -108,7 +108,7 @@ configuration's artifact holds `result.json` and, when tests ran, `junit.xml`.
 | `max_parallel` | string | `4` | Most configurations built at the same time (strategy.max-parallel) |
 | `build_parallel` | string | empty | Jobs of each cmake --build and ctest; empty uses the runner's processor count |
 | `ccache` | boolean | `true` | Use ccache with a per-configuration Actions cache |
-| `esp_idf_image` | string | `espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84` | Container image of esp-idf entries (pin it by digest) |
+| `esp_idf_image` | string | `espressif/idf:v5.5.7@sha256:aa17bee083eb2dddc80b9e42303da1b37c2339cec539fcb38ebf32c5c3e5cafe` | Container image of esp-idf entries (pin it by digest) |
 | `timeout_minutes` | string | `60` | Timeout of each configuration's job, in minutes |
 | `artifact_prefix` | string | `cmake-matrix` | Prefix of the per-configuration artifacts (results, JUnit); distinct per call in one run |
 <!-- /generated -->

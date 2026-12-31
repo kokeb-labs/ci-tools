@@ -15,6 +15,12 @@ that heading.
 
 ## [Unreleased]
 
+### Changed
+
+- `ru-cmake-matrix`: the default container of esp-idf entries (`esp_idf_image`) is ESP-IDF v5.5.7, pinned by digest (was
+  v5.5.6). It has Mbed TLS 3.6.8, which fixes 19 security advisories of 3.6.7, and the compiler GCC 14.4.0 (was
+  14.2.0), so size and stack budgets of a caller can move. A caller that sets `esp_idf_image` sees no change.
+
 ## [1.37.3] - 2026-12-31
 
 ### Fixed
