@@ -15,6 +15,12 @@ that heading.
 
 ## [Unreleased]
 
+### Added
+
+- `traceability.py`: a requirement may say how hardware can show it (`hardware: bench`, `target` or `'none: <why>'`), and
+  `results --bench LOG` fills the hardware column from the serial log of a bench run of the same commit (TRACE-014,
+  TRACE-015). Without either, the generated pages are unchanged.
+
 ## [1.35.0] - 2026-12-30
 
 ### Added
