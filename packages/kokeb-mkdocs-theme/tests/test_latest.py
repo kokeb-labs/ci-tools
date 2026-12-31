@@ -4,7 +4,7 @@ import contextlib
 import io
 import json
 import unittest
-from unittest import mock
+import unittest.mock
 
 from kokeb_mkdocs_theme.latest import main, takes_latest
 
@@ -56,7 +56,7 @@ class LatestTests(unittest.TestCase):
     def test_command(self):
         for stdin, version, want in (("", "dev", "latest\n"), (json.dumps(site("v1.0.0", latest="v1.0.0")), "dev", "")):
             out = io.StringIO()
-            with mock.patch("sys.stdin", io.StringIO(stdin)), contextlib.redirect_stdout(out):
+            with unittest.mock.patch("sys.stdin", io.StringIO(stdin)), contextlib.redirect_stdout(out):
                 self.assertEqual(main([version]), 0)
             self.assertEqual(out.getvalue(), want)
 
