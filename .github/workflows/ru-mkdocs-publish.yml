@@ -4,7 +4,7 @@
 #
 #   pull request        strict build + figure / generated-table drift checks + offline link check + Lighthouse budget
 #                       + phone / desktop screenshots (artifacts); no deploy
-#   push to main        the same, then publish as version `dev` (also aliased `latest` until the first full release)
+#   push to main        the same, then publish the site that was built and checked as version `dev` (also aliased `latest` until the first full release)
 #   push of a v* tag    the same, then publish as version `vX.Y.Z` (the tag) and move the `latest` alias to it,
 #                       unless a newer full release is published already;
 #                       a pre-release tag (`vX.Y.Z-rc.N`) publishes under its tag and leaves `latest` where it is
@@ -275,10 +275,10 @@ jobs:
             css=$(python3 -c 'from kokeb_mkdocs_theme import paths as p; print(p.brand_file("doxygen") if hasattr(p, "brand_file") else "")')
             css="${css:-$kb/kokeb-doxygen.css}"
             if [ "${css%-2.css}" != "$css" ]; then
-              fonts=$(find "$kb" -maxdepth 1 -name 'plex-*.woff2' -printf '"%p" ' | sort)
+              fonts=$(find "$kb" -maxdepth 1 \( -name 'kb-*.woff2' -o -name 'plex-*.woff2' \) -printf '"%p" ' | sort)
               licence=FONTS-LICENSE-2.txt
             else
-              fonts=$(find "$kb" -maxdepth 1 -name '*.woff2' ! -name 'plex-*' -printf '"%p" ' | sort)
+              fonts=$(find "$kb" -maxdepth 1 -name '*.woff2' ! -name 'kb-*' ! -name 'plex-*' -printf '"%p" ' | sort)
               licence=FONTS-LICENSE.txt
             fi
             {
@@ -348,6 +348,7 @@ jobs:
         with:
           name: docs-site
           path: ${{ runner.temp }}/site
+          include-hidden-files: true  # the deploy job publishes this artifact: nothing of the site may be missing
           retention-days: 7
 
   quality:
@@ -514,15 +515,16 @@ jobs:
             ${{ inputs.requirements }}
             ${{ inputs.mkdocs_config }}
 
-      - name: Install the theme and the site toolchain
+      # The tools of this commit whatever theme_ref says: nothing is built here, and an older theme has no
+      # publish-version. The caller's requirements stay, because mike loads the site configuration.
+      - name: Install the publish tools
         env:
           REQUIREMENTS: ${{ inputs.requirements }}
           THEME_REPO: ${{ fromJSON(toJSON(job)).workflow_repository }}  # the repository of this workflow
           THEME_SHA: ${{ fromJSON(toJSON(job)).workflow_sha }}  # the commit of this workflow
-          THEME_REF: ${{ inputs.theme_ref }}
         run: |
           set -euo pipefail
-          ref="${THEME_REF:-$THEME_SHA}"
+          ref="$THEME_SHA"
           repo="${THEME_REPO:-kokeb-labs/ci-tools}"
           if [ -z "$ref" ]; then
             echo "::warning::cannot tell which commit of $repo this workflow runs from; installing the theme from v1"
@@ -532,7 +534,9 @@ jobs:
           python3 -m pip install "kokeb-mkdocs-theme @ git+https://github.com/$repo@$ref#subdirectory=packages/kokeb-mkdocs-theme"
           if [ -f "$REQUIREMENTS" ]; then python3 -m pip install -r "$REQUIREMENTS"; fi
 
-      - name: Fetch the built site (for the API reference)
+      # The site of the build job, with what check_commands generated and the API reference: what was checked is what
+      # is published. This job builds nothing.
+      - name: Fetch the checked site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: docs-site
@@ -617,7 +621,6 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           DEV: ${{ inputs.dev_version }}
           LATEST: ${{ inputs.latest_alias }}
-          API_DIR: ${{ inputs.api_dir }}
           PRUNE: ${{ inputs.prune_legacy }}
         run: |
           set -euo pipefail
@@ -657,18 +660,8 @@ jobs:
           fi
           ALIASES=$(kokeb-docs latest "$VERSION" --dev "$DEV" --alias "$LATEST" <<< "$published")
           # shellcheck disable=SC2086  # ALIASES is empty or one word
-          mike deploy --config-file "$CONFIG" --branch "$BRANCH" --update-aliases --alias-type symlink \
-            --message "Publish docs $VERSION from ${GITHUB_SHA::12}" "$VERSION" $ALIASES
-          if [ -d "$RUNNER_TEMP/built/$API_DIR" ]; then
-            git worktree add "$RUNNER_TEMP/pages" "$BRANCH"
-            rm -rf "${RUNNER_TEMP:?}/pages/$VERSION/$API_DIR"
-            mkdir -p "$RUNNER_TEMP/pages/$VERSION"
-            cp -a "$RUNNER_TEMP/built/$API_DIR" "$RUNNER_TEMP/pages/$VERSION/$API_DIR"
-            touch "$RUNNER_TEMP/pages/.nojekyll"
-            git -C "$RUNNER_TEMP/pages" add -A
-            git -C "$RUNNER_TEMP/pages" commit -q -m "Add API reference to docs $VERSION" || true
-            git worktree remove "$RUNNER_TEMP/pages"
-          fi
+          kokeb-docs publish-version "$RUNNER_TEMP/built" "$VERSION" $ALIASES --branch "$BRANCH" \
+            --message "Publish docs $VERSION from ${GITHUB_SHA::12}"
           mike set-default --config-file "$CONFIG" --branch "$BRANCH" "$LATEST"
           # A missing page under the site root lands on the latest version instead of GitHub's 404.
           git worktree add -q "$RUNNER_TEMP/root" "$BRANCH"

@@ -26,7 +26,7 @@
   {#- The Latin Inter face is the one nearly every page needs; fetching it early shortens the time the fallback face
       shows before the text is set again (layout shift). -#}
   {%- set two = (config.extra.kokeb or {}).brand == 2 -%}
-  {%- set face = 'plex-sans-400.woff2' if two else 'inter-latin-wght-normal.woff2' -%}
+  {%- set face = 'kb-sans-400.woff2' if two else 'inter-latin-wght-normal.woff2' -%}
   {%- set fonts = 'fonts-2.css' if two else 'fonts.css' -%}
   <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ ('assets/kokeb/' ~ face) | url }}">
   <link rel="stylesheet" media="print" onload="this.media='all'" href="{{ ('assets/kokeb/' ~ fonts) | url }}">

@@ -70,7 +70,7 @@ repository links, figures and generated regions resolve as they would with a roo
 | `kokeb_mkdocs_theme/hardware/` | Chip pinout, block diagram and application circuits from `docs/hardware.yml`, the grid router, the KiCad netlist export |
 | `kokeb_mkdocs_theme/gen.py`, `generators/` | `<!-- generated: name -->` regions; built in: `examples` (from `examples/*/app_config.yml`) |
 | `kokeb_mkdocs_theme/screenshots.py` | Phone / desktop, light / dark screenshots of a built site |
-| `kokeb_mkdocs_theme/publish.py` | `publish-root`: an unversioned site as the whole deployment branch |
+| `kokeb_mkdocs_theme/publish.py` | `publish-version`: a built site as one version of a mike site; `publish-root`: an unversioned site as the whole deployment branch |
 | `kokeb_mkdocs_theme/latest.py` | `latest`: which version of a versioned site holds the `latest` alias |
 | `tests/` | Unit tests (`python -m unittest discover -s tests`), run by the self-CI |
 
@@ -84,6 +84,7 @@ kokeb-docs hardware [--check]        validate docs/hardware.yml; --kicad-netlist
 kokeb-docs check                     all checks, as CI runs them
 kokeb-docs screenshots SITE OUT      needs the [screenshots] extra and `playwright install chromium`
 kokeb-docs pages SITE                the pages CI audits
+kokeb-docs publish-version SITE V    commit SITE as version V with mike, without building it again
 kokeb-docs publish-root SITE         commit SITE as the whole deployment branch (unversioned sites)
 kokeb-docs latest VERSION            whether VERSION takes the latest alias (reads mike list --json)
 ```
@@ -100,7 +101,7 @@ plugins:
 | Brand | Look | Files |
 | --- | --- | --- |
 | 1 (default) | Indigo, teal, Inter | `kokeb.css`, `fonts.css`, `mark.svg` |
-| 2 | Black `#0B0B0C`, gold `#E8B84A`, ivory `#F7F6F2`, IBM Plex | `brand-2.css` over `kokeb.css`, `fonts-2.css`, `mark-2.svg` |
+| 2 | Black `#0B0B0C`, gold `#E8B84A`, ivory `#F7F6F2`, IBM Plex (as KB Sans and KB Mono) | `brand-2.css` over `kokeb.css`, `fonts-2.css`, `mark-2.svg` |
 
 The choice also sets the colours and font of figkit figures, the Doxygen pages and the root 404 page. Set it and run
 `kokeb-docs figures` in the same pull request, because `kokeb-docs check` compares the committed figures.

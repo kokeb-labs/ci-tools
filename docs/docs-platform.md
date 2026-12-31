@@ -84,6 +84,7 @@ Markdown extensions, strict validation and the version selector.
 | `kokeb-docs hardware [--check]` | Validates `docs/hardware.yml`; `--kicad-netlist OUT --circuit ID` exports a circuit, `--svg DIR` writes the chip figures anywhere ([Chip diagrams](chip-diagrams.md)) |
 | `kokeb-docs check` | All three checks, as CI runs them: the hardware file first, then the figures (the chip figures included) and the regions |
 | `kokeb-docs screenshots SITE OUT` | Phone and desktop screenshots, light and dark (needs the `[screenshots]` extra) |
+| `kokeb-docs publish-version SITE VERSION` | Commits a built site as one version of a mike site, without building it again |
 | `kokeb-docs publish-root SITE` | Commits a built site as the whole deployment branch (unversioned sites) |
 
 This site uses a generator itself: [`tools/docs/generators/workflows.py`](../tools/docs/generators/workflows.py)

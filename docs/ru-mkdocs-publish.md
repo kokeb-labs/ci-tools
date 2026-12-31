@@ -43,7 +43,7 @@ the permissions of every job of a called workflow before the run starts, whateve
 | --- | --- | --- |
 | `build` | `contents: read` | Check out (plus `submodule_paths`), install the theme, run `check_commands` (`kokeb-docs check`), `mkdocs build --strict`, Doxygen into `api/` (with the Kokeb Labs API stylesheet when the Doxyfile has none), lychee `--offline --include-fragments` on the merged site, upload `docs-site` |
 | `quality` | `contents: read` | Lighthouse CI (median of 3 runs, mobile emulation; the site served gzip-compressed as GitHub Pages serves it, by `kokeb-docs serve`) on the home page and the first navigation pages against `lighthouse_budgets`, upload `lighthouse-report`; Playwright screenshots at 375 and 1280 px, light and dark, upload `docs-screenshots` |
-| `deploy` | `contents: write` | Versioned: prune the pre-MkDocs site from `gh-pages` (`prune_legacy`), `mike deploy`, add the API reference to the version folder, `mike set-default latest`, root `404.html`, push (never force). Unversioned: `kokeb-docs publish-root` commits the built site as the whole branch, push (never force) |
+| `deploy` | `contents: write` | Versioned: prune the pre-MkDocs site from `gh-pages` (`prune_legacy`), commit the site of the `build` job as the version (`kokeb-docs publish-version`, mike without a build of its own: the published site is the checked one, with what `check_commands` generated), `mike set-default latest`, root `404.html`, push (never force). Unversioned: `kokeb-docs publish-root` commits the built site as the whole branch, push (never force) |
 
 Every action is pinned to a commit SHA with its version in a comment.
 
