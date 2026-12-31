@@ -85,7 +85,8 @@ def write_lock(lock_dir, fid: str, svg: str) -> str:
     import fontTools
 
     jpath.write_text(json.dumps({"chars": chars, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-                                 "source": SOURCE.name, "fonttools": fontTools.version}, indent=1, sort_keys=True) + "\n")
+                                 "source": SOURCE.name, "fonttools": fontTools.version}, indent=1, sort_keys=True) + "\n",
+                     newline="\n")
     return "written"
 
 

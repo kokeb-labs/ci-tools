@@ -15,6 +15,19 @@ that heading.
 
 ## [Unreleased]
 
+## [1.37.1] - 2026-12-31
+
+### Fixed
+
+- Documentation theme: a wide table no longer hides its last columns without a sign. Cells are tighter, long heads and
+  code of several words wrap, and the table is as wide as the text column, so most tables fit on a desktop. A table that
+  still scrolls sideways fades out on the side with more columns. A site shows this after its next build.
+- `kokeb-docs` writes its files with LF line ends on Windows too.
+
+### Changed
+
+- This repository's own site uses brand 2 of the theme.
+
 ## [1.37.0] - 2026-12-31
 
 ### Added

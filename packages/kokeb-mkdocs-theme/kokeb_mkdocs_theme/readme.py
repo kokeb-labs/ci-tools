@@ -544,7 +544,7 @@ def main(argv=None) -> int:
         else:
             new = migrate(text, hw)
         if new != text:
-            path.write_text(new)
+            path.write_text(new, newline="\n")
             print(f"  wrote {name} (now run kokeb-docs figures && kokeb-docs gen, then read it)")
         return 0
     bad = check_site(text, hw) if args.site else check(text, hw)

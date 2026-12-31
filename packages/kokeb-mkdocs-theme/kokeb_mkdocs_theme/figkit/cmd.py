@@ -135,7 +135,7 @@ def cmd_new(args) -> int:
             "  the figure tells the reader.\n"
             f"print: landscape\nsources:\n  - docs/model/{args.id}.{args.kind}.yml\n")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(head + SKELETONS[args.kind], encoding="utf-8")
+    path.write_text(head + SKELETONS[args.kind], encoding="utf-8", newline="\n")
     print(f"wrote {path.relative_to(root)}")
     marker = f"<!-- figure: {args.id} -->\n<!-- /figure -->\n"
     if args.page:
@@ -192,7 +192,7 @@ def cmd_font(args) -> int:
 def cmd_css(args) -> int:
     css = adaptive.adaptive_css()
     if args.out:
-        pathlib.Path(args.out).write_text(css, encoding="utf-8")
+        pathlib.Path(args.out).write_text(css, encoding="utf-8", newline="\n")
         print(f"wrote {args.out}")
     else:
         print(css, end="")

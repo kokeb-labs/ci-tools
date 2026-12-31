@@ -148,7 +148,7 @@ def main(argv=None) -> int:
             if args.check:
                 bad.append(f"{p.relative_to(ROOT)}: generated region is stale (run kokeb-docs gen)")
             elif not args.list:
-                p.write_text(new)
+                p.write_text(new, newline="\n")
                 print(f"  wrote {p.relative_to(ROOT)}")
     if args.list:
         for name in sorted(fns):

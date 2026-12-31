@@ -350,7 +350,7 @@ def fill_embeds(index: dict, write: bool) -> list[str]:
         new = outside_fences(text, lambda t: MARKER.sub(sub, t))
         if new != text:
             if write:
-                p.write_text(new)
+                p.write_text(new, newline="\n")
             else:
                 bad.append(f"{p.relative_to(ROOT)}: figure embed is stale (run kokeb-docs figures)")
     return bad
@@ -488,7 +488,7 @@ def main(argv=None) -> int:
     for path, content in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists() or path.read_text() != content:
-            path.write_text(content)
+            path.write_text(content, newline="\n")
             print(f"  wrote {path.relative_to(ROOT)}")
     for b in fill_embeds(index, write=True):
         print(f"[figures] ERROR {b}", file=sys.stderr)

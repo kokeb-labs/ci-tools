@@ -85,7 +85,7 @@ def main(argv=None) -> int:
         if problems:
             return 1
         out = pathlib.Path(args.kicad_netlist)
-        out.write_text(netlist.kicad_netlist(hw, circ))
+        out.write_text(netlist.kicad_netlist(hw, circ), newline="\n")
         print(f"  wrote {out} (circuit {circ.id}, {len(circ.parts)} parts, {len(circ.nets)} nets)")
         return 0
     if args.svg:
@@ -99,7 +99,7 @@ def main(argv=None) -> int:
                 rc = 1
             for theme in ("light", "dark"):
                 path = d / (f"{fid}.svg" if theme == "light" else f"{fid}.dark.svg")
-                path.write_text(fig.svg(theme))
+                path.write_text(fig.svg(theme), newline="\n")
                 print(f"  wrote {path}")
         return rc
     ap.print_help()

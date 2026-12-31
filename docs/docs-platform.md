@@ -19,7 +19,8 @@ package from its own commit, so a caller pinned to `@v1` builds with the theme r
 
 ## When a site changes its look
 
-A theme release never changes the look of a site by itself.
+A theme release never changes the brand of a site by itself: its colours, fonts and logo stay. Corrections, for example
+to how wide tables show, reach a site when it is built the next time.
 
 | Choice | Where | Use |
 | --- | --- | --- |
