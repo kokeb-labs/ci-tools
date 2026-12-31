@@ -106,7 +106,7 @@ predate `generate_matrix.py --ci-scope` (espidf-tools 1.0.0) build every version
 The native install clones each entry's `idf_ref` (the version's git ref in `idf_versions.yml`), else its
 `idf_version`. `idf_install: docker` ignores `idf_ref`: it pulls the `espressif/idf:<idf_version_docker>`
 image, which names the release branch. So when `idf_versions.yml` pins a version to a patch tag
-(`ref: v5.5.6`), native builds that tag and docker builds the branch's image. Use native (the default) when
+(`ref: v5.5.7`), native builds that tag and docker builds the branch's image. Use native (the default) when
 the pin matters. See [ESP-IDF versions](https://kokeb-labs.github.io/espidf-tools/latest/idf-versions/) for the
 versions file and the support periods behind it.
 
