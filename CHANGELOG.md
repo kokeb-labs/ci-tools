@@ -21,6 +21,8 @@ that heading.
   time from the repository, without `check_commands`, so content those commands generate never reached the site, and the
   link check had looked at another build. The job now commits the site of the `build` job (`kokeb-docs
   publish-version`).
+- Documentation theme, brand 2: the subset of IBM Plex is named KB Sans and KB Mono (`kb-*.woff2`). The font licence
+  reserves the name Plex for unmodified files. The look is the same.
 
 ## [1.37.2] - 2026-12-31
 

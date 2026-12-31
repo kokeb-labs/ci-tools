@@ -101,7 +101,7 @@ plugins:
 | Brand | Look | Files |
 | --- | --- | --- |
 | 1 (default) | Indigo, teal, Inter | `kokeb.css`, `fonts.css`, `mark.svg` |
-| 2 | Black `#0B0B0C`, gold `#E8B84A`, ivory `#F7F6F2`, IBM Plex | `brand-2.css` over `kokeb.css`, `fonts-2.css`, `mark-2.svg` |
+| 2 | Black `#0B0B0C`, gold `#E8B84A`, ivory `#F7F6F2`, IBM Plex (as KB Sans and KB Mono) | `brand-2.css` over `kokeb.css`, `fonts-2.css`, `mark-2.svg` |
 
 The choice also sets the colours and font of figkit figures, the Doxygen pages and the root 404 page. Set it and run
 `kokeb-docs figures` in the same pull request, because `kokeb-docs check` compares the committed figures.

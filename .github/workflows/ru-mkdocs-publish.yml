@@ -275,10 +275,10 @@ jobs:
             css=$(python3 -c 'from kokeb_mkdocs_theme import paths as p; print(p.brand_file("doxygen") if hasattr(p, "brand_file") else "")')
             css="${css:-$kb/kokeb-doxygen.css}"
             if [ "${css%-2.css}" != "$css" ]; then
-              fonts=$(find "$kb" -maxdepth 1 -name 'plex-*.woff2' -printf '"%p" ' | sort)
+              fonts=$(find "$kb" -maxdepth 1 \( -name 'kb-*.woff2' -o -name 'plex-*.woff2' \) -printf '"%p" ' | sort)
               licence=FONTS-LICENSE-2.txt
             else
-              fonts=$(find "$kb" -maxdepth 1 -name '*.woff2' ! -name 'plex-*' -printf '"%p" ' | sort)
+              fonts=$(find "$kb" -maxdepth 1 -name '*.woff2' ! -name 'kb-*' ! -name 'plex-*' -printf '"%p" ' | sort)
               licence=FONTS-LICENSE.txt
             fi
             {

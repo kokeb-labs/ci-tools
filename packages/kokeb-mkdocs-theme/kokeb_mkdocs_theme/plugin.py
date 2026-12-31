@@ -39,7 +39,7 @@ from . import hooks, paths
 #: Theme assets of one brand only; the files of the other brand stay out of the site.
 BRAND_FILES = {
     1: re.compile(r"^assets/kokeb/(fonts\.css|(inter|jetbrains-mono)-.*\.woff2|(mark|favicon|wordmark)\.svg|kokeb-doxygen\.css|FONTS-LICENSE\.txt)$"),
-    2: re.compile(r"^assets/kokeb/(brand-2\.css|fonts-2\.css|plex-.*\.woff2|(mark|favicon)-2\.svg|kokeb-doxygen-2\.css|FONTS-LICENSE-2\.txt)$|^root-404-2\.html$"),
+    2: re.compile(r"^assets/kokeb/(brand-2\.css|fonts-2\.css|kb-(sans|mono)-.*\.woff2|(mark|favicon)-2\.svg|kokeb-doxygen-2\.css|FONTS-LICENSE-2\.txt)$|^root-404-2\.html$"),
 }
 
 log = get_plugin_logger(__name__)

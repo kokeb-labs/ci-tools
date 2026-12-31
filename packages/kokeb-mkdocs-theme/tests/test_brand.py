@@ -92,10 +92,14 @@ class BrandTest(unittest.TestCase):
 
     def test_a_site_carries_the_files_of_its_brand_only(self):
         one, page = self.site("  - kokeb\n")
-        self.assertFalse([n for n in one if "-2." in n or n.startswith("plex")])
+        self.assertFalse([n for n in one if "-2." in n or n.startswith(("kb-sans", "kb-mono"))])
         self.assertNotIn("brand-2.css", page)
         two, page = self.site("  - kokeb: {brand: 2}\n")
         self.assertIn("brand-2.css", two)
+        self.assertEqual({n for n in two if n.endswith(".woff2")},
+                         {"kb-sans-400.woff2", "kb-sans-600.woff2", "kb-mono-400.woff2", "kb-mono-600.woff2"})
+        self.assertIn("FONTS-LICENSE-2.txt", two)
+        self.assertIn("kb-sans-400.woff2", page)
         self.assertFalse([n for n in two if n.startswith(("inter", "jetbrains"))])
         self.assertIn("brand-2.css", page)
         self.assertIn("favicon-2.svg", page)
