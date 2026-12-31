@@ -7,7 +7,8 @@ Trace every requirement of a component to the host tests that verify it, and rea
 and one comment line above each test. Everything else is generated.
 
 - A result comes only from the CTest JUnit files of the same run. The committed page never holds one.
-- The hardware column always says "not run". There is no bench record format yet, and a host pass never fills it.
+- A hardware result comes only from the serial log of a bench run of the same commit ([below](#hardware-results)). A
+  host pass never fills the hardware column.
 - A complete matrix shows that every written requirement has a test. It does not show that the list of requirements is
   complete, that a test proves its requirement, or that the component is certified.
 
@@ -41,6 +42,7 @@ requirements:
 | `safety`, `failure` | `true` when a failure can mislead or harm at chip level, and then what goes wrong |
 | `verify` | `test`, `analysis` or `review`. The last two name their record in `evidence` |
 | `status` | `proposed`, `approved` or `superseded`. Only a person sets `approved`, with `approval` filled in |
+| `hardware` | Optional: how hardware can show it. `bench` by a measurement, `target` by the driver's calls on the microcontroller, or `'none: <why not>'` |
 | `waiver` | Optional: `reason`, `approved_by` and `expires`, for a requirement with no test yet |
 
 ## Tags
@@ -79,6 +81,31 @@ Each rule has at least one failing example in `tools/traceability/test_traceabil
 | TRACE-011 | There are no readable test results |
 | TRACE-012 | A linked test did not run |
 | TRACE-013 | A linked test failed |
+| TRACE-014 | The bench log is cut off, holds several runs, or was built from another commit or from uncommitted changes |
+| TRACE-015 | The bench log fails, skips or lacks a requirement marked `bench` or `target`, or has one that is not |
+
+## Hardware results
+
+A bench firmware prints one line per result on its serial port, between a start and an end line:
+
+```text
+BENCH START driver=0.1.0 commit=v0.1.0-3-gabc1234 part=XMPL100
+BENCH REQ-XMPL100-005 PASS hw pin 10 mV: a reading says OutputLow
+BENCH REQ-XMPL100-006 PASS mcu one reading: 9 conversions (9)
+BENCH END pass=2 fail=0 skip=0
+```
+
+The verdict is `PASS`, `FAIL` or `SKIP`. `hw` means a measurement decided it, `mcu` that the driver's logic ran on the
+target. An `mcu` line never fills a `bench` requirement. `commit` is the output of `git describe --always --dirty`.
+Give the log to the same command as the test results:
+
+```bash
+python3 tools/traceability/traceability.py results --repo <repository> --commit <commit> \
+  --junit gcc=gcc.xml --bench bench.log --out evidence
+```
+
+The reusable workflow has no input for a bench log yet: a bench run is made by hand, for one commit. A log is plain
+text, so whoever keeps it must also keep who ran it and on which rig (the driver's `docs/bench-rig.md`).
 
 ## Caller
 

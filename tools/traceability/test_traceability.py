@@ -87,6 +87,8 @@ class TraceTest(unittest.TestCase):
             "unknown method": ("verify: [test]", "verify: [bench]"),
             "no method": ("verify: [test]", "verify: []"),
             "analysis without a record": ("verify: [test]", "verify: [test, analysis]"),
+            "hardware of an unknown kind": ("    topic: Port\n", "    topic: Port\n    hardware: maybe\n"),
+            "hardware none without a reason": ("    topic: Port\n", "    topic: Port\n    hardware: none\n"),
             "empty text": ("text: A failed reading returns the value zero.", "text: ''"),
         }
         for name, (old, new) in cases.items():
@@ -287,6 +289,64 @@ class TraceTest(unittest.TestCase):
             self.run_tool("results", *junit, "--github-output", str(file))
             values = dict(line.split("=", 1) for line in file.read_text().splitlines())
             self.assertEqual((values["requirements"], values["linked"], values["result"]), ("3", "3", result))
+
+    # --- TRACE-014 and TRACE-015: the bench log --------------------------------------------------------------------
+
+    COMMIT = "abc1234def"
+    LOG = ("I (12) boot: noise\r\nBENCH START driver=0.1.0 commit=v0.1.0-3-gabc1234 part=DEMO\r\n"
+           "BENCH REQ-DEMO-001 PASS hw 750 mV (within 40)\r\nBENCH REQ-DEMO-002 PASS mcu 0 port calls (0)\r\n"
+           "BENCH END pass=2 fail=0 skip=0\r\n")
+
+    def bench(self, log, commit=COMMIT, kinds=("bench", "target")):
+        """The rules found, and the hardware column of requirements 001 and 002."""
+        shutil.copyfile(FIXTURE / YML, self.repo / YML)
+        for number, kind in enumerate(kinds, 1):
+            self.edit(YML, f"  - id: REQ-DEMO-00{number}\n", f"  - id: REQ-DEMO-00{number}\n    hardware: '{kind}'\n")
+        (self.repo / "bench.log").write_text(log, newline="")
+        out = self.repo / "out"
+        self.run_tool("write")
+        _, rules, _ = self.run_tool("results", *self.junit(), "--bench", str(self.repo / "bench.log"),
+                                    "--out", str(out), "--commit", commit)
+        data = json.loads((out / "verification.json").read_text())
+        return sorted(set(rules)), [r["hardware"] for r in data["requirements"][:2]], (out / "verification.md").read_text()
+
+    def test_a_bench_log_fills_the_hardware_column_and_only_a_measurement_counts(self):
+        rules, states, page = self.bench(self.LOG)
+        self.assertEqual((rules, states), ([], ["bench: pass", "target: pass"]))
+        self.assertRegex(page, r"\| Verified on hardware \| 1 of \d+ \|")
+        self.assertTrue((self.repo / "out/bench.log").is_file())
+
+    def test_the_committed_page_shows_the_kind_and_no_result(self):
+        self.bench(self.LOG, kinds=("bench", "none: needs a climate chamber"))
+        page = (self.repo / "docs/verification.md").read_text()
+        self.assertIn("| bench: not run |", page)
+        self.assertIn("**Not shown on hardware:** needs a climate chamber", page)
+        self.assertRegex(page, r"\| Verified on hardware \| 0 of \d+ \(not run\) \|")
+
+    def test_014_a_log_that_cannot_be_used_gives_no_result(self):
+        cases = {
+            "another commit": (self.LOG, "fff1234def"),
+            "no commit given": (self.LOG, ""),
+            "uncommitted changes": (self.LOG.replace("gabc1234", "gabc1234-dirty"), self.COMMIT),
+            "cut off": (self.LOG[:self.LOG.index("BENCH END")], self.COMMIT),
+            "two runs": (self.LOG * 2, self.COMMIT),
+            "a missing line": (self.LOG.replace("BENCH REQ-DEMO-002 PASS mcu 0 port calls (0)\r\n", ""), self.COMMIT),
+            "empty": ("", self.COMMIT),
+        }
+        for name, (log, commit) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.bench(log, commit)[:2], (["TRACE-014"], ["bench: not run", "target: not run"]))
+
+    def test_015_the_log_does_not_show_the_requirement(self):
+        fail = self.LOG.replace("001 PASS", "001 FAIL").replace("pass=2 fail=0", "pass=1 fail=1")
+        self.assertEqual(self.bench(fail)[:2], (["TRACE-015"], ["bench: fail", "target: pass"]))
+        skip = self.LOG.replace("001 PASS", "001 SKIP").replace("pass=2 fail=0 skip=0", "pass=1 fail=0 skip=1")
+        self.assertEqual(self.bench(skip)[:2], (["TRACE-015"], ["bench: skipped", "target: pass"]))
+        on_target = self.LOG.replace("PASS hw", "PASS mcu")
+        self.assertEqual(self.bench(on_target)[:2], (["TRACE-015"], ["bench: not run", "target: pass"]))
+        unknown = self.LOG.replace("REQ-DEMO-002", "REQ-DEMO-999")
+        self.assertEqual(self.bench(unknown)[:2], (["TRACE-015"], ["bench: pass", "target: not run"]))
+        self.assertEqual(self.bench(self.LOG, kinds=("bench", "none: a pure function"))[0], ["TRACE-015"])
 
 
 if __name__ == "__main__":

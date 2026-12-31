@@ -7,11 +7,11 @@ and the tests, and the results of the CI test run.
     traceability.py results --junit gcc=a.xml   the links, plus the result of every linked test in the CTest JUnit
                                                 files; writes verification.md, verification.json and the inputs to --out
 
-Every finding has a rule id (TRACE-001 to TRACE-013, docs/ru-traceability.md). The exit code is 1 when there is a
+Every finding has a rule id (TRACE-001 to TRACE-015, docs/ru-traceability.md). The exit code is 1 when there is a
 finding, or 0 with --report-only. An input that cannot be read is a finding too, never a silent pass.
 
-A result is only ever read from a JUnit file. The committed page holds no result, and the hardware column always
-says "not run": there is no bench record format yet, and a host result never fills it.
+A host result is only ever read from a JUnit file, and a hardware result only from the serial log of a bench run
+(--bench). The committed page holds no result, and a host result never fills the hardware column.
 
 The tags are one comment line directly above a test, or anywhere in a file that is one test:
 
@@ -43,7 +43,8 @@ SCHEMA = "kokeb.requirements/1"
 STATUSES = ("proposed", "approved", "superseded")
 METHODS = ("test", "analysis", "review")
 REQUIRED = {"id", "version", "topic", "text", "source", "safety", "verify", "status"}
-OPTIONAL = {"failure", "evidence", "waiver", "superseded_by"}
+OPTIONAL = {"failure", "evidence", "waiver", "superseded_by", "hardware"}
+HARDWARE = re.compile(r"bench|target|none: \S.*", re.S)
 SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".tpp", ".inl"}
 
 REQ_ID = re.compile(r"REQ-([A-Z0-9]+)-(\d{3,})")
@@ -54,6 +55,9 @@ CTEST_NAME = re.compile(r"\s*\[ctest:\s*([^\]\s]+)\s*\]$")
 COMMENT = re.compile(r"^\s*//")
 TEST_CASE = re.compile(r"^[ \t]*(TEST_CASE)\(\s*((?:\"(?:[^\"\\\n]|\\.)*\"\s*)+)\)", re.M)
 STRING = re.compile(r"\"((?:[^\"\\\n]|\\.)*)\"")
+BENCH_START = re.compile(r"^BENCH START (?=.*\bcommit=(\S+)).*$", re.M)
+BENCH_LINE = re.compile(r"^BENCH (REQ-[A-Z0-9]+-\d{3,}) (PASS|FAIL|SKIP) (hw|mcu)\b", re.M)
+BENCH_END = re.compile(r"^BENCH END pass=(\d+) fail=(\d+) skip=(\d+)\s*$", re.M)
 CASE_LINE = re.compile(r"^\[\s*(RUN|OK|FAIL)\s*\] (.*?)\s*$", re.M)
 
 PAGE = "docs/verification.md"
@@ -93,6 +97,7 @@ class Trace:
     cases: dict[str, list[str]] = field(default_factory=dict)  # test case name -> "path:line" of each definition
     broken: set[str] = field(default_factory=set)              # ids whose entry is wrong, reported once
     findings: list[Finding] = field(default_factory=list)
+    bench: dict[str, set[tuple[str, str]]] | None = None  # id -> {(PASS|FAIL|SKIP, hw|mcu)}, None without a usable log
 
     def add(self, rule: str, path: str, line: int, text: str) -> None:
         self.findings.append(Finding(rule, path, line, text))
@@ -153,6 +158,8 @@ def _entry_problems(req: dict, today: dt.date) -> list[str]:
         out.append("verification by analysis or review names its record in 'evidence'")
     if "waiver" in req:
         out += _waiver_problems(req["waiver"], today)
+    if "hardware" in req and not (_text(req["hardware"]) and HARDWARE.fullmatch(req["hardware"])):
+        out.append("hardware is 'bench', 'target' or 'none: <why hardware cannot show it>'")
     return out
 
 
@@ -370,6 +377,55 @@ def req_state(trace: Trace, req: dict, run: Run) -> str:
     return next(s for s in ("fail", "not run", "pass") if s in states)
 
 
+def read_bench(path: Path, commit: str) -> dict[str, set[tuple[str, str]]]:
+    """The result lines of one bench run. The log must be whole and of this commit: ValueError says what is wrong."""
+    text = path.read_text(encoding="utf-8", errors="replace").replace("\r", "")
+    starts, ends, lines = BENCH_START.findall(text), BENCH_END.findall(text), BENCH_LINE.findall(text)
+    if len(starts) != 1 or len(ends) != 1:
+        raise ValueError(f"it has {len(starts)} BENCH START and {len(ends)} BENCH END lines, not one of each")
+    counts = tuple(sum(1 for line in lines if line[1] == verdict) for verdict in ("PASS", "FAIL", "SKIP"))
+    if counts != tuple(map(int, ends[0])):
+        raise ValueError(f"it holds {counts} PASS, FAIL and SKIP lines, but its last line counts {ends[0]}")
+    built = re.search(r"(?:^|-g)([0-9a-f]{7,40})$", starts[0])  # git describe: v1.2.0-3-gabc1234, or abc1234
+    if not commit or not built or not commit.startswith(built[1]):
+        raise ValueError(f"the firmware was built from '{starts[0]}', not from commit '{commit}'")
+    out: dict[str, set[tuple[str, str]]] = {}
+    for rid, verdict, kind in lines:
+        out.setdefault(rid, set()).add((verdict, kind))
+    return out
+
+
+def check_bench(trace: Trace, path: str, log: Path, commit: str) -> None:
+    """TRACE-014 (the bench log cannot be used), TRACE-015 (it does not show what the requirement claims)."""
+    try:
+        trace.bench = read_bench(log, commit)
+    except (OSError, ValueError) as error:
+        trace.add("TRACE-014", str(log), 1, f"no hardware result is taken from this log: {error}")
+        return
+    live = {r["id"]: r for r in trace.reqs if r["status"] != "superseded"}
+    for rid in sorted(set(trace.bench) - set(live)):
+        trace.add("TRACE-015", str(log), 1, f"the log has a result for {rid}, which is not a current requirement")
+    for rid, req in live.items():
+        state = hardware_state(trace, req)
+        if rid in trace.bench and req.get("hardware", "none").startswith("none"):
+            trace.add("TRACE-015", path, req["__line__"], f"{rid} has a bench result but no 'hardware: bench' or 'target'")
+        elif req.get("hardware") in ("bench", "target") and not state.endswith("pass"):
+            trace.add("TRACE-015", path, req["__line__"], f"{rid}: the bench log says {state}")
+
+
+def hardware_state(trace: Trace, req: dict) -> str:
+    """The hardware column: how the requirement can be shown, and the worst result of the log. A line of the other kind
+    never counts: the driver's logic run on the target (mcu) is not a measurement (hw)."""
+    kind = req.get("hardware", "").partition(":")[0]
+    if kind not in ("bench", "target"):
+        return kind or "not run"
+    results = (trace.bench or {}).get(req["id"], set())
+    if any(verdict == "FAIL" for verdict, _ in results):
+        return f"{kind}: fail"
+    own = {verdict for verdict, line_kind in results if line_kind == ("hw" if kind == "bench" else "mcu")}
+    return f"{kind}: " + ("skipped" if "SKIP" in own else "pass" if own else "not run")
+
+
 # --- generated pages ----------------------------------------------------------------------------------------------
 
 
@@ -405,13 +461,17 @@ def page(trace: Trace, path: str, runs: list[Run], origin: dict[str, str]) -> st
     else:
         out += ["Each requirement of this component, and the host tests that verify it. This page shows the links",
                 "only. The results are in the `traceability` artifact of each CI run, read from that run.", ""]
+    shown = sum(1 for r in live if hardware_state(trace, r) == "bench: pass")
     out += [f"This page is generated from `{path}` and the tags in the tests; do not edit it.", "",
             "| Count | |", "| --- | --- |",
             f"| Requirements | {len(live)} |",
             f"| Approved by a person | {approved} of {len(live)} |",
             f"| Safety requirements | {sum(1 for r in live if r['safety'])} |",
             f"| With at least one linked test | {sum(1 for r in live if trace.verifying(r))} |",
-            f"| Verified on hardware | 0 of {len(live)} (not run) |", ""]
+            f"| Verified on hardware | {shown} of {len(live)}{'' if trace.bench else ' (not run)'} |", ""]
+    if any("hardware" in r for r in live):
+        out += ["The hardware column says how a requirement can be shown there: `bench` by a measurement, `target` by the",
+                "driver's calls on the microcontroller (no statement about the chip), `none` not at all.", ""]
     out += ["A link is a claim that the test proves the requirement; a reviewer decides whether it does. The host",
             "tests run against a model written from the datasheet, so a pass says nothing about a real chip.", ""]
     heads = [f"Host tests, {r.label}" for r in runs] or ["Linked tests"]
@@ -419,7 +479,7 @@ def page(trace: Trace, path: str, runs: list[Run], origin: dict[str, str]) -> st
             f"| --- |{' --- |' * (len(heads) + 1)}"]
     for req in live:
         cells = [req_state(trace, req, r) for r in runs] or [str(len(set(map(_test_label, trace.verifying(req)))))]
-        out.append(f"| [{req['id']}](#{_anchor(req['id'])}) | {' | '.join(cells)} | not run |")
+        out.append(f"| [{req['id']}](#{_anchor(req['id'])}) | {' | '.join(cells)} | {hardware_state(trace, req)} |")
     topic = None
     for req in live:
         if req["topic"] != topic:
@@ -434,6 +494,8 @@ def page(trace: Trace, path: str, runs: list[Run], origin: dict[str, str]) -> st
             out.append(f"- **Code:** {', '.join(code) or 'none tagged'}")
         if req.get("evidence"):
             out.append(_wrap(f"**Verified by {' and '.join(req['verify'])}:** {req['evidence']}", "- ", "  "))
+        if req.get("hardware", "").startswith("none: "):
+            out.append(_wrap(f"**Not shown on hardware:** {req['hardware'][6:]}", "- ", "  "))
         if "waiver" in req:
             w = req["waiver"]
             out.append(_wrap(f"**Waived until {w['expires']}** by {w['approved_by']}: {w['reason']}", "- ", "  "))
@@ -491,7 +553,7 @@ def document(trace: Trace, runs: list[Run], origin: dict[str, str]) -> dict:
             "tests": [{"name": t.name, "file": t.path, "results": {x.label: x.of(t) for x in runs}}
                       for t in trace.verifying(r)],
             "host": {x.label: req_state(trace, r, x) for x in runs},
-            "hardware": "not run",
+            "hardware": hardware_state(trace, r),
         } for r in trace.reqs],
         "findings": [vars(f) for f in trace.findings],
     }
@@ -553,6 +615,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tests", default="tests", help="space-separated folders with the Verifies: tags")
     ap.add_argument("--junit", action="append", default=[], type=parse_junit, metavar="LABEL=FILE",
                     help="CTest --output-junit file of one compiler; repeatable")
+    ap.add_argument("--bench", type=Path, help="serial log of a bench run of --commit (command results)")
     ap.add_argument("--out", type=Path, help="folder for the results (command results)")
     ap.add_argument("--commit", default="", help="commit the results belong to")
     ap.add_argument("--run-url", default="", help="address of the CI run")
@@ -575,6 +638,8 @@ def main(argv: list[str] | None = None) -> int:
     runs: list[Run] = []
     if args.command == "results":
         runs = check_results(trace, args.junit)
+        if args.bench:
+            check_bench(trace, args.requirements, args.bench, args.commit)
         if args.out:
             write_results(args, trace, runs, repo)
     report(trace, args.report_only, args.summary, runs, args.command == "results")
@@ -587,6 +652,7 @@ def write_results(args: argparse.Namespace, trace: Trace, runs: list[Run], repo:
     """The evidence folder: the page and the JSON with results, and the exact inputs they were made from."""
     args.out.mkdir(parents=True, exist_ok=True)
     inputs = [(repo / args.requirements, "requirements.yml"), *((p, f"junit-{label}.xml") for label, p in args.junit)]
+    inputs += [(args.bench, "bench.log")] if args.bench else []
     digests = []
     for source, name in inputs:
         if source.is_file():
