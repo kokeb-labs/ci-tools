@@ -71,6 +71,7 @@ repository links, figures and generated regions resolve as they would with a roo
 | `kokeb_mkdocs_theme/gen.py`, `generators/` | `<!-- generated: name -->` regions; built in: `examples` (from `examples/*/app_config.yml`) |
 | `kokeb_mkdocs_theme/screenshots.py` | Phone / desktop, light / dark screenshots of a built site |
 | `kokeb_mkdocs_theme/publish.py` | `publish-root`: an unversioned site as the whole deployment branch |
+| `kokeb_mkdocs_theme/latest.py` | `latest`: which version of a versioned site holds the `latest` alias |
 | `tests/` | Unit tests (`python -m unittest discover -s tests`), run by the self-CI |
 
 ## Commands
@@ -84,6 +85,7 @@ kokeb-docs check                     all checks, as CI runs them
 kokeb-docs screenshots SITE OUT      needs the [screenshots] extra and `playwright install chromium`
 kokeb-docs pages SITE                the pages CI audits
 kokeb-docs publish-root SITE         commit SITE as the whole deployment branch (unversioned sites)
+kokeb-docs latest VERSION            whether VERSION takes the latest alias (reads mike list --json)
 ```
 
 ## Brand

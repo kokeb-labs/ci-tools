@@ -21,8 +21,8 @@ for extra plugins.
 | Event | Build + checks | Lighthouse + screenshots | Publish |
 | --- | --- | --- | --- |
 | Pull request | Yes | Yes | Never, whatever `deploy` says |
-| Push to the default branch | Yes | Yes | Version `dev` (when `deploy` is true); `dev` also holds `latest` until the first release |
-| Push of a `vX.Y.Z` tag | Yes | Yes | Version `vX.Y.Z` (`release_version: minor`: `X.Y`), and `latest` moves to it |
+| Push to the default branch | Yes | Yes | Version `dev` (when `deploy` is true); `dev` also holds `latest` until the first full release, and takes it back from a release candidate |
+| Push of a `vX.Y.Z` tag | Yes | Yes | Version `vX.Y.Z` (`release_version: minor`: `X.Y`), and `latest` moves to it unless a newer full release is published |
 | Push of a `vX.Y.Z-rc.N` tag (any tag with `-`) | Yes | Yes | Version `vX.Y.Z-rc.N`; `latest` stays where it is |
 
 Any other push (a feature or `release/*` branch) builds and checks, and the `Publish` job is skipped: a
@@ -81,7 +81,7 @@ same page under `latest/` (`/docs/x/`, `/development/x/` to `latest/x/`; `/doxs/
 | `deploy` | boolean | `false` | Publish to deployment_branch. Never happens on a pull_request event, whatever this says; callers usually pass a repository-variable gate here. |
 | `deployment_branch` | string | `gh-pages` | Branch GitHub Pages serves from. |
 | `dev_version` | string | `dev` | mike version name a push to the default branch publishes to. |
-| `latest_alias` | string | `latest` | mike alias moved to each release (v* tag). |
+| `latest_alias` | string | `latest` | mike alias of the newest full release (v* tag), or of dev_version while there is none. |
 | `release_version` | string | `tag` | Version name a v* tag publishes: 'tag' (the tag itself, vX.Y.Z) or 'minor' (X.Y, a patch release replaces the docs of its minor release). |
 | `prune_legacy` | boolean | `true` | On publish, remove every top-level entry of the deployment branch that is not a mike version or alias (the old Jekyll / Doxygen site: development/, doxs/, html/, version_selector.html, ...), in the publish commit. Kept: versions.json, index.html, 404.html, .nojekyll, CNAME, robots.txt. |
 <!-- /generated -->

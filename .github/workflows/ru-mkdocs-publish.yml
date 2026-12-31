@@ -4,9 +4,11 @@
 #
 #   pull request        strict build + figure / generated-table drift checks + offline link check + Lighthouse budget
 #                       + phone / desktop screenshots (artifacts); no deploy
-#   push to main        the same, then publish as version `dev` (also aliased `latest` until the first release)
-#   push of a v* tag    the same, then publish as version `vX.Y.Z` (the tag) and move the `latest` alias to it;
+#   push to main        the same, then publish as version `dev` (also aliased `latest` until the first full release)
+#   push of a v* tag    the same, then publish as version `vX.Y.Z` (the tag) and move the `latest` alias to it,
+#                       unless a newer full release is published already;
 #                       a pre-release tag (`vX.Y.Z-rc.N`) publishes under its tag and leaves `latest` where it is
+#                       (kokeb_mkdocs_theme/latest.py holds the rule)
 #
 # With `versioning: false` (the organisation portal, kokeb-labs.github.io) there are no versions: a push to the default
 # branch publishes the built site as the whole content of the deployment branch, at its root, in one ordinary commit.
@@ -135,7 +137,7 @@ on:
         type: string
         default: "dev"
       latest_alias:
-        description: "mike alias moved to each release (v* tag)."
+        description: "mike alias of the newest full release (v* tag), or of dev_version while there is none."
         type: string
         default: "latest"
       release_version:
@@ -544,25 +546,21 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           DEV: ${{ inputs.dev_version }}
-          LATEST: ${{ inputs.latest_alias }}
           RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           set -euo pipefail
           if [ "$REF_TYPE" = tag ] && [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+.*- ]]; then
-            # A pre-release (vX.Y.Z-rc.N) publishes under its own tag and never takes `latest` from a version that
-            # holds it, nor overwrites the docs of the minor it leads up to. When it is the first publish, no
-            # version holds `latest` yet, so it claims it: the site root and the canonical /latest/ links resolve.
-            { echo "version=$REF_NAME"; echo "aliases="; echo "claim_latest=true"; } >> "$GITHUB_OUTPUT"
+            # A pre-release (vX.Y.Z-rc.N) publishes under its own tag, never over the docs of the minor it leads up to.
+            echo "version=$REF_NAME" >> "$GITHUB_OUTPUT"
           elif [ "$REF_TYPE" = tag ] && [[ "$REF_NAME" =~ ^v([0-9]+)\.([0-9]+) ]]; then
             if [ "$RELEASE_VERSION" = minor ]; then
               version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
             else
               version="$REF_NAME"
             fi
-            { echo "version=$version"; echo "aliases=$LATEST"; } >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
           elif [ "$REF_TYPE" = branch ] && [ "$REF_NAME" = "$DEFAULT_BRANCH" ]; then
-            # Until the first release, `latest` points at the dev version, so /latest/ links always work.
-            { echo "version=$DEV"; echo "aliases="; echo "claim_latest=true"; } >> "$GITHUB_OUTPUT"
+            echo "version=$DEV" >> "$GITHUB_OUTPUT"
           else
             echo "::error::publishes only from $DEFAULT_BRANCH or a vX.Y[.Z] tag, not $REF_TYPE $REF_NAME"
             exit 1
@@ -617,8 +615,7 @@ jobs:
           CONFIG: ${{ inputs.mkdocs_config }}
           BRANCH: ${{ inputs.deployment_branch }}
           VERSION: ${{ steps.version.outputs.version }}
-          ALIASES: ${{ steps.version.outputs.aliases }}
-          CLAIM_LATEST: ${{ steps.version.outputs.claim_latest }}
+          DEV: ${{ inputs.dev_version }}
           LATEST: ${{ inputs.latest_alias }}
           API_DIR: ${{ inputs.api_dir }}
           PRUNE: ${{ inputs.prune_legacy }}
@@ -653,14 +650,12 @@ jobs:
           PY
             git worktree remove --force "$RUNNER_TEMP/prune"
           fi
-          if [ "$CLAIM_LATEST" = true ]; then
-            # Take the latest alias only if no other version holds it yet.
-            holder=$(mike list --config-file "$CONFIG" --branch "$BRANCH" 2>/dev/null \
-              | grep -E "\[.*\b$LATEST\b.*\]" | awk '{print $1}' || true)
-            if [ -z "$holder" ] || [ "$holder" = "$VERSION" ]; then
-              ALIASES="$LATEST"
-            fi
+          # Who holds `latest`: the newest full release, else the development version (kokeb_mkdocs_theme/latest.py).
+          published="[]"  # no branch yet: nothing published
+          if git rev-parse --verify -q "$BRANCH" >/dev/null; then
+            published=$(mike list --json --config-file "$CONFIG" --branch "$BRANCH")
           fi
+          ALIASES=$(kokeb-docs latest "$VERSION" --dev "$DEV" --alias "$LATEST" <<< "$published")
           # shellcheck disable=SC2086  # ALIASES is empty or one word
           mike deploy --config-file "$CONFIG" --branch "$BRANCH" --update-aliases --alias-type symlink \
             --message "Publish docs $VERSION from ${GITHUB_SHA::12}" "$VERSION" $ALIASES

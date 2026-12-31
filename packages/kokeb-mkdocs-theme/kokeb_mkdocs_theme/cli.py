@@ -14,6 +14,7 @@
     kokeb-docs pages SITE                the pages CI audits: the home page and the first navigation pages
     kokeb-docs serve SITE PORT           serve a built site on 127.0.0.1 as GitHub Pages does (gzip for text)
     kokeb-docs publish-root SITE         commit SITE as the whole deployment branch (unversioned sites)
+    kokeb-docs latest VERSION            whether VERSION takes the latest alias (reads mike list --json)
 
 -f/--config CONFIG (before or after the command) names the site configuration, e.g. ``_config/mkdocs.yml``; the
 repository root is then the folder that holds its docs_dir. Without it the nearest mkdocs.yml or _config/mkdocs.yml
@@ -149,6 +150,10 @@ def main(argv: list[str] | None = None) -> int:
         from . import publish
 
         return publish.main(rest)
+    if cmd == "latest":
+        from . import latest
+
+        return latest.main(rest)
     if cmd == "screenshots":
         from . import screenshots
 
