@@ -56,8 +56,8 @@ Markdown extensions, strict validation and the version selector.
 | | Versioned (every repository) | Unversioned (the portal, `kokeb-labs.github.io`) |
 | --- | --- | --- |
 | Addresses | `https://kokeb-labs.github.io/<repo>/<version>/`, root redirects to `latest/` | `https://kokeb-labs.github.io/` |
-| Push to `main` | Publishes `dev` (also `latest` until the first release) | Replaces the site on `gh-pages` |
-| Tag `vX.Y.Z` | Publishes `vX.Y.Z`, moves `latest` | Nothing |
+| Push to `main` | Publishes `dev` (also `latest` until the first full release) | Replaces the site on `gh-pages` |
+| Tag `vX.Y.Z` | Publishes `vX.Y.Z`, moves `latest` unless a newer full release is published; a candidate (`-rc.N`) never takes it from `dev` | Nothing |
 | Selector | Version selector in the header, banner on old versions | None |
 | Set by | Default | `versioning: false` on the workflow; the plugin knows `<org>.github.io` by itself |
 

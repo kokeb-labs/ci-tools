@@ -162,8 +162,8 @@ Turn the cleanup off with `prune_legacy: false` if a repository keeps hand-made 
 
 | Event | Version published | Aliases |
 | --- | --- | --- |
-| Push to `main` | `dev` | `latest`, until the first release |
-| Tag `vX.Y.Z` | `vX.Y.Z` (`release_version: minor` publishes `X.Y`) | `latest` moves to it |
+| Push to `main` | `dev` | `latest`, until the first full release |
+| Tag `vX.Y.Z` | `vX.Y.Z` (`release_version: minor` publishes `X.Y`) | `latest` moves to it, unless a newer full release is published |
 | Pull request | nothing | |
 
 The header shows the version selector; older versions show a banner linking to the latest.

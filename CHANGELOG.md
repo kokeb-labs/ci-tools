@@ -15,6 +15,16 @@ that heading.
 
 ## [Unreleased]
 
+## [1.37.2] - 2026-12-31
+
+### Fixed
+
+- `ru-mkdocs-publish`: a release candidate no longer keeps the `latest` alias of a site. While no full release is
+  published, `latest` is the development version, and it takes the alias back at the next build of the default branch.
+  A full release takes the alias unless a newer full release is published, so building an older release again no longer
+  moves it back. The rule is `kokeb-docs latest`, with tests.
+- Documentation theme, brand 2: inline code in the dark banner of a start page is no longer a white box in light mode.
+
 ## [1.37.1] - 2026-12-31
 
 ### Fixed
