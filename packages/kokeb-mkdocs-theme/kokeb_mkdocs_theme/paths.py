@@ -81,3 +81,40 @@ def is_site_root(folder: pathlib.Path) -> bool:
 
 
 SKIP_DIRS = {".git", "build", "site", "node_modules", ".venv", "venv", "third_party", "_doxygen", "lib", "external"}
+
+
+#: ``- kokeb: {brand: 2}``, or ``brand: 2`` in the indented lines under ``- kokeb:``.
+_BRAND = re.compile(r"^[ \t]*-[ \t]*kokeb[ \t]*:[ \t]*(?:\{[^}]*?\b|(?:#[^\n]*)?(?:\n[ \t]+(?![-\s])[^\n]*)*?\n[ \t]+)"
+                    r"brand[ \t]*:[ \t]*([12])\b", re.M)
+
+_BRAND_OF: dict[str, int] = {}
+
+
+def brand() -> int:
+    """The brand of the site: ``KOKEB_DOCS_BRAND``, else ``brand:`` of the kokeb plugin in the site configuration, else 1.
+
+    Brand 1 is the look every site had when the choice was added; it stays the default for the whole v1 line, so a
+    release of the theme changes no site. Brand 2 is black, gold and ivory with IBM Plex.
+    """
+    env = os.environ.get("KOKEB_DOCS_BRAND", "").strip()
+    if env:
+        if env not in ("1", "2"):
+            raise SystemExit(f"KOKEB_DOCS_BRAND is {env!r}: 1 or 2")
+        return int(env)
+    config = config_path()
+    key = str(config)
+    if key in _BRAND_OF:
+        return _BRAND_OF[key]
+    try:
+        m = _BRAND.search(config.read_text(encoding="utf-8")) if config else None
+    except OSError:
+        m = None
+    _BRAND_OF[key] = int(m.group(1)) if m else 1
+    return _BRAND_OF[key]
+
+
+def brand_file(kind: str) -> pathlib.Path:
+    """The file of the theme for the brand in use: ``doxygen`` (API stylesheet), ``404`` (root page), ``licence``."""
+    theme, two = pathlib.Path(__file__).resolve().parent / "theme", "-2" if brand() == 2 else ""
+    return {"doxygen": theme / f"assets/kokeb/kokeb-doxygen{two}.css", "404": theme / f"root-404{two}.html",
+            "licence": theme / f"assets/kokeb/FONTS-LICENSE{two}.txt"}[kind]

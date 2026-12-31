@@ -36,6 +36,12 @@ from mkdocs.structure.files import InclusionLevel
 
 from . import hooks, paths
 
+#: Theme assets of one brand only; the files of the other brand stay out of the site.
+BRAND_FILES = {
+    1: re.compile(r"^assets/kokeb/(fonts\.css|(inter|jetbrains-mono)-.*\.woff2|(mark|favicon|wordmark)\.svg|kokeb-doxygen\.css|FONTS-LICENSE\.txt)$"),
+    2: re.compile(r"^assets/kokeb/(brand-2\.css|fonts-2\.css|plex-.*\.woff2|(mark|favicon)-2\.svg|kokeb-doxygen-2\.css|FONTS-LICENSE-2\.txt)$|^root-404-2\.html$"),
+}
+
 log = get_plugin_logger(__name__)
 
 JEKYLL_KEYS = ("layout", "nav_order", "parent", "grand_parent", "has_children", "permalink", "nav_exclude")
@@ -114,6 +120,9 @@ class KokebConfig(Config):
     #: site ``<org>.github.io``, which is served from the root. ``KOKEB_DOCS_VERSIONED=true|false`` overrides both
     #: (ru-mkdocs-publish.yml sets it from its ``versioning`` input).
     versioned = c.Optional(c.Type(bool))
+    #: Brand of the site: 1 (default, the look of every site until now) or 2 (black, gold, ivory, IBM Plex). A site
+    #: changes when it sets this, never because the theme was released. ``KOKEB_DOCS_BRAND`` overrides it (trials).
+    brand = c.Choice((1, 2), default=1)
 
 
 class KokebPlugin(BasePlugin[KokebConfig]):
@@ -150,6 +159,14 @@ class KokebPlugin(BasePlugin[KokebConfig]):
         if not config.copyright:
             config.copyright = "Copyright &copy; Kokeb Labs contributors"
 
+        self.brand = paths.brand() if os.environ.get("KOKEB_DOCS_BRAND", "").strip() else self.config.brand
+        if self.brand == 2:
+            # A logo or favicon the site sets itself stays.
+            if config.theme.get("logo") == "assets/kokeb/mark.svg":
+                config.theme["logo"] = "assets/kokeb/mark-2.svg"
+            if config.theme.get("favicon") == "assets/kokeb/favicon.svg":
+                config.theme["favicon"] = "assets/kokeb/favicon-2.svg"
+
         extra = config.extra
         extra.setdefault("generator", False)
         extra.setdefault("api_dir", self.config.api_dir)
@@ -163,6 +180,7 @@ class KokebPlugin(BasePlugin[KokebConfig]):
         )
         extra.setdefault("kokeb", {})
         extra["kokeb"].setdefault("portal_url", self.config.portal_url)
+        extra["kokeb"]["brand"] = self.brand
         extra["kokeb"].setdefault("org_url", f"https://github.com/{org}")
 
         exts = list(config.markdown_extensions)
@@ -188,6 +206,9 @@ class KokebPlugin(BasePlugin[KokebConfig]):
 
     def on_files(self, files, config):
         api = (config.extra.get("api_dir") or "api").strip("/") + "/"
+        other = BRAND_FILES[3 - self.brand]
+        for f in [f for f in files if other.search(f.src_uri) and Path(config.docs_dir) not in Path(f.abs_src_path or "").parents]:
+            files.remove(f)
         for f in files:
             if f.is_documentation_page() and f.dest_uri.startswith(api):
                 log.warning("%s: builds to %s, where the API reference is merged: rename it (e.g. api-reference.md)",

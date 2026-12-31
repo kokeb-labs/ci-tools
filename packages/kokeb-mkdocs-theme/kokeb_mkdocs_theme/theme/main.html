@@ -5,8 +5,12 @@
   {{ super() }}
   {% set desc = (page.meta and page.meta.description) or config.site_description or "" %}
   {% set title = (page.meta and page.meta.title) or (page.title if page and page.title and not page.is_homepage) %}
+  {%- if (config.extra.kokeb or {}).brand == 2 %}
+  <meta name="theme-color" content="#0b0b0c">
+  {%- else %}
   <meta name="theme-color" content="#0e1726" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1b2140" media="(prefers-color-scheme: dark)">
+  {%- endif %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kokeb Labs">
   <meta property="og:title" content="{% if title %}{{ title | striptags }} - {% endif %}{{ config.site_name }}">
@@ -21,9 +25,12 @@
       (same metrics) show. -#}
   {#- The Latin Inter face is the one nearly every page needs; fetching it early shortens the time the fallback face
       shows before the text is set again (layout shift). -#}
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ 'assets/kokeb/inter-latin-wght-normal.woff2' | url }}">
-  <link rel="stylesheet" media="print" onload="this.media='all'" href="{{ 'assets/kokeb/fonts.css' | url }}">
-  <noscript><link rel="stylesheet" href="{{ 'assets/kokeb/fonts.css' | url }}"></noscript>
+  {%- set two = (config.extra.kokeb or {}).brand == 2 -%}
+  {%- set face = 'plex-sans-400.woff2' if two else 'inter-latin-wght-normal.woff2' -%}
+  {%- set fonts = 'fonts-2.css' if two else 'fonts.css' -%}
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ ('assets/kokeb/' ~ face) | url }}">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="{{ ('assets/kokeb/' ~ fonts) | url }}">
+  <noscript><link rel="stylesheet" href="{{ ('assets/kokeb/' ~ fonts) | url }}"></noscript>
 {% endblock %}
 
 {% block styles %}
@@ -31,6 +38,9 @@
   <link rel="stylesheet" href="{{ 'assets/kokeb/kokeb.css' | url }}">
   {#- The learning components: layer stack, step-through tour, explorer, filters (kb-learn.js adds their controls). -#}
   <link rel="stylesheet" href="{{ 'assets/kokeb/kb-learn.css' | url }}">
+  {%- if (config.extra.kokeb or {}).brand == 2 %}
+  <link rel="stylesheet" href="{{ 'assets/kokeb/brand-2.css' | url }}">
+  {%- endif %}
 {% endblock %}
 
 {% block outdated %}

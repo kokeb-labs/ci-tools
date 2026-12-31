@@ -256,6 +256,7 @@ jobs:
           WORKDIR: ${{ inputs.doxygen_working_directory }}
           HTML_DIR: ${{ inputs.doxygen_html_dir }}
           API_DIR: ${{ inputs.api_dir }}
+          KOKEB_DOCS_CONFIG: ${{ github.workspace }}/${{ inputs.mkdocs_config }}
         run: |
           set -euo pipefail
           cd "$WORKDIR"
@@ -268,11 +269,20 @@ jobs:
           else
             kb=$(python3 -c 'import kokeb_mkdocs_theme.theme as t, pathlib; print(pathlib.Path(t.__file__).parent / "assets/kokeb")')
             # The fonts go beside the stylesheet, so the API pages load nothing from a third party.
-            fonts=$(find "$kb" -maxdepth 1 -name '*.woff2' -printf '"%p" ' | sort)
+            # The brand of the site (mkdocs.yml) chooses the files; a theme_ref from before brand 2 has only one.
+            css=$(python3 -c 'from kokeb_mkdocs_theme import paths as p; print(p.brand_file("doxygen") if hasattr(p, "brand_file") else "")')
+            css="${css:-$kb/kokeb-doxygen.css}"
+            if [ "${css%-2.css}" != "$css" ]; then
+              fonts=$(find "$kb" -maxdepth 1 -name 'plex-*.woff2' -printf '"%p" ' | sort)
+              licence=FONTS-LICENSE-2.txt
+            else
+              fonts=$(find "$kb" -maxdepth 1 -name '*.woff2' ! -name 'plex-*' -printf '"%p" ' | sort)
+              licence=FONTS-LICENSE.txt
+            fi
             {
               cat "$DOXYFILE"; echo
-              echo "HTML_EXTRA_STYLESHEET = \"$kb/kokeb-doxygen.css\""
-              echo "HTML_EXTRA_FILES = $fonts\"$kb/FONTS-LICENSE.txt\""
+              echo "HTML_EXTRA_STYLESHEET = \"$css\""
+              echo "HTML_EXTRA_FILES = $fonts\"$kb/$licence\""
               echo "HTML_COLORSTYLE = AUTO_LIGHT"
             } | doxygen -
           fi
@@ -667,7 +677,7 @@ jobs:
           mike set-default --config-file "$CONFIG" --branch "$BRANCH" "$LATEST"
           # A missing page under the site root lands on the latest version instead of GitHub's 404.
           git worktree add -q "$RUNNER_TEMP/root" "$BRANCH"
-          python3 -c 'import kokeb_mkdocs_theme.theme as t, pathlib, sys; sys.stdout.write((pathlib.Path(t.__file__).parent / "root-404.html").read_text())' \
+          KOKEB_DOCS_CONFIG="$CONFIG" python3 -c 'import pathlib, sys, kokeb_mkdocs_theme.theme as t, kokeb_mkdocs_theme.paths as p; f = p.brand_file("404") if hasattr(p, "brand_file") else pathlib.Path(t.__file__).parent / "root-404.html"; sys.stdout.write(f.read_text())' \
             > "$RUNNER_TEMP/root/404.html"
           touch "$RUNNER_TEMP/root/.nojekyll"
           git -C "$RUNNER_TEMP/root" add 404.html .nojekyll

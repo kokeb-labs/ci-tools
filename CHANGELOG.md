@@ -15,6 +15,14 @@ that heading.
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-31
+
+### Added
+
+- Documentation theme: a site can choose brand 2 (black, gold, ivory, IBM Plex) with `kokeb: {brand: 2}`. It covers the
+  pages, figkit figures, the Doxygen pages and the root 404 page. The default stays brand 1: without the setting a site
+  is built as before.
+
 ## [1.36.0] - 2026-12-30
 
 ### Added

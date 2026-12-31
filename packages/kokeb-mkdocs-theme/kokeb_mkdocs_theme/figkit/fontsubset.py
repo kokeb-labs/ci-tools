@@ -91,6 +91,10 @@ def write_lock(lock_dir, fid: str, svg: str) -> str:
 
 def embed(svg: str, lock_dir, fid: str) -> str:
     """``svg`` with the subset as an ``@font-face`` rule. Raises ``FontStale`` when the lock is missing or old."""
+    from .theme import fonts
+
+    if not fonts()[0].startswith("Inter"):
+        raise FontStale(f"{fid}: `font: embed` has no brand 2 subset yet; leave it out (the site serves the font)")
     wpath, jpath = paths(lock_dir, fid)
     if not wpath.is_file() or not jpath.is_file():
         raise FontStale(f"{fid}: no font subset; run `kokeb-docs figkit font {fid}` and commit it")
