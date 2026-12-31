@@ -1405,7 +1405,7 @@
 <h1 id="ru-build">ru-build<a class="headerlink" href="#ru-build" title="Permanent link">&para;</a></h1>
 <p>Build every ESP32 example app of a repository across ESP-IDF versions and build types, upload the firmware and
 report its size on pull requests.</p>
-<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/b2c5a2dd524cf12ec7aac2109820b65317635489/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a></p>
+<p><strong>File:</strong> <a href="https://github.com/kokeb-labs/ci-tools/blob/ebfc3092718b807639a91cbf255f781f44a7c130/.github/workflows/ru-build.yml"><code>.github/workflows/ru-build.yml</code></a></p>
 <h2 id="caller">Caller<a class="headerlink" href="#caller" title="Permanent link">&para;</a></h2>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nn">---</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ESP32 examples build</span>
@@ -1596,7 +1596,7 @@ predate <code>generate_matrix.py --ci-scope</code> (espidf-tools 1.0.0) build ev
 <p>The native install clones each entry's <code>idf_ref</code> (the version's git ref in <code>idf_versions.yml</code>), else its
 <code>idf_version</code>. <code>idf_install: docker</code> ignores <code>idf_ref</code>: it pulls the <code>espressif/idf:&lt;idf_version_docker&gt;</code>
 image, which names the release branch. So when <code>idf_versions.yml</code> pins a version to a patch tag
-(<code>ref: v5.5.6</code>), native builds that tag and docker builds the branch's image. Use native (the default) when
+(<code>ref: v5.5.7</code>), native builds that tag and docker builds the branch's image. Use native (the default) when
 the pin matters. See <a href="https://kokeb-labs.github.io/espidf-tools/latest/idf-versions/">ESP-IDF versions</a> for the
 versions file and the support periods behind it.</p>
 <h2 id="the-matrix">The matrix<a class="headerlink" href="#the-matrix" title="Permanent link">&para;</a></h2>
