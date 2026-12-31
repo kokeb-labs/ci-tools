@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.37.3] - 2026-12-31
+
 ### Fixed
 
 - `ru-mkdocs-publish`: a versioned site is published as it was built and checked. The publish job built it a second
