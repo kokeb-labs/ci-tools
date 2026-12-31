@@ -1004,6 +1004,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-a-site-changes-its-look" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a site changes its look
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-site-in-three-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1328,6 +1339,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-a-site-changes-its-look" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a site changes its look
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-site-in-three-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1432,7 +1454,7 @@
 <tbody>
 <tr>
 <td>Theme package</td>
-<td><a href="https://github.com/kokeb-labs/ci-tools/blob/1e4d8b56d46c4e5a9985e3053cf5774dfbe3ac27/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a></td>
+<td><a href="https://github.com/kokeb-labs/ci-tools/blob/cfedeaf5922c8fafb4e603138b5468468772dcb2/packages/kokeb-mkdocs-theme/README.md"><code>packages/kokeb-mkdocs-theme</code></a></td>
 <td><code>theme: kokeb</code> (brand, layout, components, light and dark), <code>plugins: [kokeb]</code> (Markdown dialect, validation, repository links, figures, page checks), figkit, the <code>kokeb-docs</code> command and the pinned toolchain</td>
 </tr>
 <tr>
@@ -1442,12 +1464,12 @@
 </tr>
 <tr>
 <td>Template</td>
-<td><a href="https://github.com/kokeb-labs/ci-tools/blob/1e4d8b56d46c4e5a9985e3053cf5774dfbe3ac27/templates/mkdocs-site/mkdocs.yml"><code>templates/mkdocs-site</code></a></td>
+<td><a href="https://github.com/kokeb-labs/ci-tools/blob/cfedeaf5922c8fafb4e603138b5468468772dcb2/templates/mkdocs-site/mkdocs.yml"><code>templates/mkdocs-site</code></a></td>
 <td>The skeleton of a driver site; the self-CI builds it</td>
 </tr>
 <tr>
 <td>Migration tool</td>
-<td><a href="https://github.com/kokeb-labs/ci-tools/blob/1e4d8b56d46c4e5a9985e3053cf5774dfbe3ac27/tools/docs-migrate.py"><code>tools/docs-migrate.py</code></a></td>
+<td><a href="https://github.com/kokeb-labs/ci-tools/blob/cfedeaf5922c8fafb4e603138b5468468772dcb2/tools/docs-migrate.py"><code>tools/docs-migrate.py</code></a></td>
 <td>The mechanical move from Jekyll, with a <code>--check</code> dry run</td>
 </tr>
 <tr>
@@ -1469,6 +1491,36 @@
 </table>
 <p>A repository carries no CSS, templates, hooks or requirements file for its site. The workflow installs the theme
 package from its own commit, so a caller pinned to <code>@v1</code> builds with the theme released in <code>v1</code>.</p>
+<h2 id="when-a-site-changes-its-look">When a site changes its look<a class="headerlink" href="#when-a-site-changes-its-look" title="Permanent link">&para;</a></h2>
+<p>A theme release never changes the look of a site by itself.</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Where</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Brand of the site</td>
+<td><code>plugins: - kokeb: {brand: 2}</code> in <code>mkdocs.yml</code></td>
+<td>The normal way. Without it a site keeps brand 1 for the whole <code>v1</code> line</td>
+</tr>
+<tr>
+<td>Theme version</td>
+<td><code>theme_ref: v1.36.0</code> in the caller of <code>ru-mkdocs-publish.yml</code></td>
+<td>A site that must not take any theme change for a while. It then gets no fixes either</td>
+</tr>
+<tr>
+<td>Trial</td>
+<td><code>KOKEB_DOCS_BRAND=2 mkdocs serve</code></td>
+<td>Look at a site before the change</td>
+</tr>
+</tbody>
+</table>
+<p>Change one site in one pull request: set the brand, run <code>kokeb-docs figures</code>, look at the pages in light and dark, and
+merge. A site goes back by removing the line. The package tests build a site with each brand.</p>
 <h2 id="a-site-in-three-files">A site in three files<a class="headerlink" href="#a-site-in-three-files" title="Permanent link">&para;</a></h2>
 <div class="language-yaml highlight"><span class="filename">mkdocs.yml</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">site_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TMC9660 Driver</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">site_description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">One sentence on what this is.</span>
@@ -1574,7 +1626,7 @@ Markdown extensions, strict validation and the version selector.</p>
 </tr>
 </tbody>
 </table>
-<p>This site uses a generator itself: <a href="https://github.com/kokeb-labs/ci-tools/blob/1e4d8b56d46c4e5a9985e3053cf5774dfbe3ac27/tools/docs/generators/workflows.py"><code>tools/docs/generators/workflows.py</code></a>
+<p>This site uses a generator itself: <a href="https://github.com/kokeb-labs/ci-tools/blob/cfedeaf5922c8fafb4e603138b5468468772dcb2/tools/docs/generators/workflows.py"><code>tools/docs/generators/workflows.py</code></a>
 writes the catalogue, the permissions table and every inputs and jobs table from the workflow files.</p>
 <h2 id="preview-a-site-locally">Preview a site locally<a class="headerlink" href="#preview-a-site-locally" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>.<span class="w"> </span>.venv/bin/activate
