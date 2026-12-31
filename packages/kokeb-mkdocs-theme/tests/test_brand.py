@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import pathlib
+import subprocess
+import sys
 import tempfile
 import unittest
 import unittest.mock
@@ -54,6 +56,22 @@ class BrandTest(unittest.TestCase):
         self.assertEqual(self.of("plugins:\n  - kokeb\n  - other:\n      brand: 2\n"), 1)
         self.assertEqual(self.of("plugins:\n  - kokeb:\n      versioned: false\n  - other:\n      brand: 2\n"), 1)
         self.assertEqual(self.of("plugins:\n  - kokeb\nextra:\n  brand: 2\n"), 1)
+
+    def test_read_beside_tags_and_from_a_mapping(self):
+        tags = "site_url: !ENV [URL, '']\nx:\n  - y: !!python/name:os.system\n"
+        self.assertEqual(self.of(tags + "plugins:\n  - kokeb: {brand: 2}\n"), 2)
+        self.assertEqual(self.of("plugins:\n  kokeb:\n    brand: 2\n"), 2)
+        self.assertEqual(self.of("# - kokeb: {brand: 2}\nplugins: [kokeb]\n"), 1)
+        self.assertEqual(self.of("plugins: [\n"), 1)
+        self.assertEqual(self.of(""), 1)
+
+    def test_long_input_takes_no_long_time(self):
+        """In a process of its own: a pattern with nested repetition would never return."""
+        code = ("import sys\nfrom kokeb_mkdocs_theme.paths import _brand_in\n"
+                "for blank in ('\\t\\t\\n', '  \\n', '    a\\n'):\n"
+                "    for head in ('-kokeb:\\n', 'plugins:\\n  - kokeb:\\n'):\n"
+                "        assert _brand_in(head + blank * 20000) == 1\n")
+        subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
 
     def test_environment_wins_and_is_checked(self):
         with unittest.mock.patch.dict(os.environ, KOKEB_DOCS_BRAND="2"):

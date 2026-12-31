@@ -17,6 +17,8 @@ import os
 import pathlib
 import re
 
+import yaml
+
 CONFIG_NAMES = ("mkdocs.yml", "_config/mkdocs.yml")
 """Where a repository keeps its site configuration, relative to the repository root."""
 
@@ -83,9 +85,26 @@ def is_site_root(folder: pathlib.Path) -> bool:
 SKIP_DIRS = {".git", "build", "site", "node_modules", ".venv", "venv", "third_party", "_doxygen", "lib", "external"}
 
 
-#: ``- kokeb: {brand: 2}``, or ``brand: 2`` in the indented lines under ``- kokeb:``.
-_BRAND = re.compile(r"^[ \t]*-[ \t]*kokeb[ \t]*:[ \t]*(?:\{[^}]*?\b|(?:#[^\n]*)?(?:\n[ \t]+(?![-\s])[^\n]*)*?\n[ \t]+)"
-                    r"brand[ \t]*:[ \t]*([12])\b", re.M)
+class _Loader(yaml.SafeLoader):
+    """The configuration as plain data. MkDocs' own tags (``!ENV``, ``!!python/name:``) are read as None, never run."""
+
+
+_Loader.add_multi_constructor("", lambda loader, suffix, node: None)
+
+
+def _brand_in(text: str) -> int:
+    """``brand`` of the kokeb plugin in the text of a site configuration; 1 when it is absent or the text isn't YAML."""
+    try:
+        data = yaml.load(text, _Loader)
+    except yaml.YAMLError:
+        return 1
+    plugins = data.get("plugins") if isinstance(data, dict) else None
+    for entry in [plugins] if isinstance(plugins, dict) else plugins if isinstance(plugins, list) else []:
+        options = entry.get("kokeb") if isinstance(entry, dict) else None
+        if isinstance(options, dict) and options.get("brand") == 2:
+            return 2
+    return 1
+
 
 _BRAND_OF: dict[str, int] = {}
 
@@ -106,10 +125,9 @@ def brand() -> int:
     if key in _BRAND_OF:
         return _BRAND_OF[key]
     try:
-        m = _BRAND.search(config.read_text(encoding="utf-8")) if config else None
+        _BRAND_OF[key] = _brand_in(config.read_text(encoding="utf-8")) if config else 1
     except OSError:
-        m = None
-    _BRAND_OF[key] = int(m.group(1)) if m else 1
+        _BRAND_OF[key] = 1
     return _BRAND_OF[key]
 
 
