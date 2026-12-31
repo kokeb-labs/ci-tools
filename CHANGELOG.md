@@ -15,6 +15,13 @@ that heading.
 
 ## [Unreleased]
 
+### Fixed
+
+- `ru-mkdocs-publish`: a versioned site is published as it was built and checked. The publish job built it a second
+  time from the repository, without `check_commands`, so content those commands generate never reached the site, and the
+  link check had looked at another build. The job now commits the site of the `build` job (`kokeb-docs
+  publish-version`).
+
 ## [1.37.2] - 2026-12-31
 
 ### Fixed
