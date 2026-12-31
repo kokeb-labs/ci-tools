@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.36.0] - 2026-12-30
+
 ### Added
 
 - `traceability.py`: a requirement may say how hardware can show it (`hardware: bench`, `target` or `'none: <why>'`), and
