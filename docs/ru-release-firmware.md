@@ -72,6 +72,20 @@ with its checksum in `SHA256SUMS`:
         traceability host-quality-reports-coverage misra-report mutation-report
 ```
 
+## Requirements traceability
+
+A release fails when its [requirements traceability](ru-traceability.md) is incomplete or broken, although CI only
+warns. The workflow reads `verification.json` from the evidence artifacts, so name `traceability` in
+`evidence_artifacts` and give `ru-traceability` the test results (`junit_artifact`). It refuses the release when:
+
+- the repository has a `docs/requirements.yml` and no named artifact holds a matrix;
+- the matrix is unreadable or of another commit;
+- the matrix has any finding: a requirement without a test or a code tag, a test that did not run or failed, an
+  unknown id, or another [rule](ru-traceability.md#rules).
+
+A requirement that is not approved yet does not stop the release. The log warns, and the release notes list the ids
+under **Requirements not yet approved**.
+
 ## Move from ru-release-with-artifacts
 
 Change two lines in the calling workflow: the file name in `uses:`, and `actions: read` next to

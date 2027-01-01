@@ -68,7 +68,7 @@ to the caller's repository, its pull requests, its caches or its releases.
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
 | `run_dco` | boolean | `true` | Run the DCO sign-off check (pull requests; on other events it passes with nothing to check) |
-| `dco_allow_bots` | boolean | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
+| `dco_allow_bots` | boolean | `true` | Accept without a sign-off the genuine commits of the bots named in ci-tools tools/trusted_bots/bots.json (Dependabot), on the pull requests those bots open. Genuine: GitHub committed and signed the commit. Every other commit of such a pull request is still checked. |
 | `dco_skip_merge_commits` | boolean | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
 | `dco_exempt_associations` | string | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
 | `dco_exempt_logins` | string | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |

@@ -9,7 +9,7 @@ repository asks of its contributors. It reads the pull request's commits through
 ## What it does
 
 1. Lists the commits of the pull request (up to 250, the API's limit; a longer pull request fails with a message).
-2. Skips merge commits (`skip_merge_commits`) and commits whose GitHub author is a bot (`allow_bots`).
+2. Skips merge commits (`skip_merge_commits`) and the genuine commits of [listed bots](#bots) (`allow_bots`).
 3. Skips the pull request author's own commits when GitHub gives that author an association in
    `exempt_associations` (by default `OWNER` and `MEMBER`: the organisation's own people) or their login is in
    `exempt_logins` (by default the maintainer, `N3b3x`). GitHub reports a member whose membership is private as
@@ -23,6 +23,24 @@ repository asks of its contributors. It reads the pull request's commits through
    has (or that it has none).
 
 On an event without a pull request (a push, `merge_group`) it passes with a notice.
+
+## Bots
+
+The bots that need no sign-off are named, each with its account id, in
+[`tools/trusted_bots/bots.json`](https://github.com/kokeb-labs/ci-tools/blob/main/tools/trusted_bots/bots.json):
+today Dependabot only. Add a bot by a reviewed pull request to that file; a caller cannot add one. Both this
+workflow and [`ru-repo-checks`](ru-repo-checks.md) read it at their own commit, and exempt nobody if they cannot.
+
+A commit's author is only text, and GitHub shows any commit that carries a bot's email as the bot's. So a commit of a
+listed bot is skipped only when all of this holds:
+
+- the bot opened the pull request;
+- GitHub resolves the commit's author to the bot (login and account id);
+- GitHub committed it (`web-flow`) and its signature verifies.
+
+Every other commit of that pull request is checked, a maintainer's fix included. A bot's commit that a person rebases
+is no longer the bot's: ask the bot to rebase or recreate it instead. A bot that does not commit through GitHub's API
+(unsigned commits) cannot pass this way; sign its commits off.
 
 ## Caller
 
@@ -54,7 +72,7 @@ part of the one required check.
 <!-- generated: inputs-dco -->
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
-| `allow_bots` | boolean | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
+| `allow_bots` | boolean | `true` | Accept without a sign-off the genuine commits of the bots named in ci-tools tools/trusted_bots/bots.json (Dependabot), on the pull requests those bots open. Genuine: GitHub committed and signed the commit. Every other commit of such a pull request is still checked. |
 | `skip_merge_commits` | boolean | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
 | `exempt_associations` | string | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
 | `exempt_logins` | string | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |

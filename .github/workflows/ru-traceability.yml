@@ -37,10 +37,12 @@ on:
         required: false
         default: ""
       enforce:
-        description: "Fail the job on a finding; false reports only (the counts are in the outputs)"
+        description: >-
+          Fail the job on a finding. False, the default, reports only (the counts are in the outputs), so traceability
+          never blocks a merge; ru-release-firmware refuses the release instead.
         type: boolean
         required: false
-        default: true
+        default: false
       artifact_name:
         description: "Name of the artifact with the matrix and its results (written when junit_artifact is set)"
         type: string

@@ -15,6 +15,17 @@ that heading.
 
 ## [Unreleased]
 
+### Changed
+
+- `dco` and `ru-repo-checks`: only the genuine commits of the bots named in `tools/trusted_bots/bots.json` (Dependabot)
+  need no sign-off, on the pull requests that bot opens: committed and signed by GitHub. Before, any commit that GitHub
+  showed with a bot author was skipped, and anyone can put a bot's email on a commit. Commits of other bots
+  (`github-actions` among them) now need a sign-off until they are added to the list.
+- `ru-release-firmware`: a release fails when the requirements traceability of the tagged commit has a finding, or when
+  a repository with `docs/requirements.yml` attaches no matrix. Requirements not yet approved are warned about and listed
+  in the release notes.
+- `ru-traceability`: `enforce` defaults to `false`, so a finding warns and does not block a merge.
+
 ## [1.37.4] - 2026-12-31
 
 ### Changed
