@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-31
+
 ### Changed
 
 - `dco` and `ru-repo-checks`: only the genuine commits of the bots named in `tools/trusted_bots/bots.json` (Dependabot)
