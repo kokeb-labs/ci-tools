@@ -794,6 +794,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-documentation-site-after-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The documentation site after a release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#why" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1341,6 +1352,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-documentation-site-after-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The documentation site after a release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#why" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1430,15 +1452,17 @@
 </table>
 <p><code>release.yml</code> is the one exception: it starts from <code>workflow_run</code> when the self-CI finishes on <code>main</code>, and checks out
 only the commit that self-CI tested.</p>
-<p>Two narrow exceptions, below: the weekly floor-compiler caller and the weekly vulnerability-scan caller. Otherwise not
-allowed: <code>workflow_dispatch</code>, <code>schedule</code>, <code>pull_request_target</code>, <code>issue_comment</code>, <code>workflow_run</code> (outside
-<code>release.yml</code>) and the other events that run in the default branch's context. To run a workflow again, use
-<strong>Re-run jobs</strong> on its run; to run it on a branch, push the branch or open a draft pull request.</p>
+<p>Three narrow exceptions, below: the weekly floor-compiler caller, the weekly vulnerability-scan caller, and the
+documentation site of this repository after a release. Otherwise not allowed: <code>workflow_dispatch</code>, <code>schedule</code>,
+<code>pull_request_target</code>, <code>issue_comment</code>, <code>workflow_run</code> (outside <code>release.yml</code>) and the other events that run in the
+default branch's context. To run a workflow again, use <strong>Re-run jobs</strong> on its run; to run it on a branch, push the
+branch or open a draft pull request.</p>
 <p>The self-CI enforces the rule: <code>.github/scripts/check_triggers.py</code> fails on any other trigger in
 <code>.github/workflows/</code> or in a template's workflows.</p>
 <h2 id="the-scheduled-workflows">The scheduled workflows<a class="headerlink" href="#the-scheduled-workflows" title="Permanent link">&para;</a></h2>
-<p>There are two, each a caller with a fixed file name. Everything else that uses <code>schedule</code> or <code>workflow_dispatch</code>
-fails, and a new scheduled workflow needs a new exception here, with its reasoning.</p>
+<p>There are two, each a caller with a fixed file name. Apart from them and the
+<a href="#the-documentation-site-after-a-release">documentation site</a>, everything that uses <code>schedule</code> or <code>workflow_dispatch</code>
+fails, and a new one needs a new exception here, with its reasoning.</p>
 <h3 id="the-weekly-floor-compiler-check">The weekly floor-compiler check<a class="headerlink" href="#the-weekly-floor-compiler-check" title="Permanent link">&para;</a></h3>
 <p>A driver checks every week that it still builds with the oldest compilers it promises (GCC 10 and Clang 13). The
 caller is <code>weekly-floor-compilers.yml</code> and may use <code>schedule</code> and <code>workflow_dispatch</code>; no other file may. It is safe
@@ -1478,6 +1502,25 @@ accepted for the scan, a file of that name that does more than the call, asks fo
 else fails, and <code>ci-vulnerabilities.yml</code> fails on a cache step, a <code>cache:</code> input, a <code>ref</code>, a secret, an unpinned action
 or an unguarded write job. A copy of the caller in the other direction does not widen anything: the floor caller still
 accepts only <code>contents: read</code>.</p>
+<h2 id="the-documentation-site-after-a-release">The documentation site after a release<a class="headerlink" href="#the-documentation-site-after-a-release" title="Permanent link">&para;</a></h2>
+<p><code>release.yml</code> makes the release tag with <code>GITHUB_TOKEN</code>, and GitHub starts no workflow for such a tag. The site of this
+repository therefore got no page for a release, and <code>latest</code> stayed at an old version. GitHub makes one exception for
+that token: it may start a workflow that has <code>workflow_dispatch</code>. So <code>ci-docs-publish.yml</code> has that trigger, in this
+repository only, and the last job of <code>release.yml</code> starts it on the new tag. The other way, a GitHub App token, would
+need a stored key. It is safe because the run does no more than a pushed release tag would do:</p>
+<ul>
+<li>it runs in the context of the tag it is started on, with the workflow and the code of that tag. It has no inputs;</li>
+<li>only the site is built: the one job that runs is the call of the local <code>ru-mkdocs-publish.yml</code>, with no secrets and no
+  ref, and the self-tests in the same file do not run;</li>
+<li>it reads and writes no cache (<code>cache: false</code>);</li>
+<li>a person with write access can start it by hand on another branch. That run only builds: <code>ru-mkdocs-publish</code> publishes
+  from the default branch or a <code>v*</code> tag only;</li>
+<li>in <code>release.yml</code>, the right to start workflows (<code>actions: write</code>) is in a job of its own, which has no checkout and no
+  action.</li>
+</ul>
+<p><code>check_triggers.py</code> enforces the file name, the absence of inputs, the single call, its permissions and the cache, and
+the limits of that job in <code>release.yml</code>. A repository made from a template calls <code>ru-mkdocs-publish</code> from ci-tools and
+not as a local file, so the exception does not hold there.</p>
 <h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
 <p>A run started by one of those events executes in the context of the default branch. It can write the Actions cache
 entries that every later run on <code>main</code>, and every release built from <code>main</code>, restores. If such a run executes code
@@ -1489,10 +1532,11 @@ driver-template's scaffold at the caller's recorded version. Those refs are trus
 reviewer can tell that from the expression alone. Removing the privileged triggers removes the risk instead of
 explaining it away: no run of these workflows can write the default branch's cache from code that a pull request
 chose.</p>
-<p>A manual trigger bought nothing a re-run does not give: every check already runs on each push and pull request.</p>
+<p>A manual trigger for the checks bought nothing a re-run does not give: every check already runs on each push and pull
+request.</p>
 <h2 id="for-callers">For callers<a class="headerlink" href="#for-callers" title="Permanent link">&para;</a></h2>
 <p>Repositories made from driver-template follow the same rule: their workflow files have no <code>workflow_dispatch</code>
-either. An ESP-IDF clean build needs no manual input: the caches are keyed by IDF commit and source, and
+either, not even the documentation workflow. An ESP-IDF clean build needs no manual input: the caches are keyed by IDF commit and source, and
 <code>gh cache delete --all</code> empties them when a clean build is wanted.</p>
 <h2 id="code-scanning-untrusted-checkout">Code scanning: untrusted checkout<a class="headerlink" href="#code-scanning-untrusted-checkout" title="Permanent link">&para;</a></h2>
 <p>Code scanning runs <code>security-and-quality</code>, which includes <code>actions/untrusted-checkout/medium</code>. That query reports
