@@ -158,6 +158,9 @@ jobs:
       - name: Unit tests for ru-layering's checker (fixtures, target graph, symbols, denylist, poison headers)
         run: python tools/layering/test_layering.py
 
+      - name: Unit tests for ru-vulnerabilities' scanner (scratch repositories, a fake OSV)
+        run: python tools/vulnerabilities/test_vendored.py
+
       - name: Unit tests for the language standard checker, and the registry is coherent
         run: |
           python tools/standards/test_standards.py

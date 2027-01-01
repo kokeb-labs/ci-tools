@@ -44,6 +44,7 @@ read from the workflow files.
 | [`ru-repo-checks.yml`](ru-repo-checks.md) | `contents: read`, `pull-requests: read` | `checks`: `contents: read`, `pull-requests: read` |
 | [`ru-template-drift.yml`](ru-template-drift.md) | `contents: read` | `drift`: `contents: read` |
 | [`ru-traceability.yml`](ru-traceability.md) | `contents: read` | `trace`: `contents: read` |
+| [`ru-vulnerabilities.yml`](ru-vulnerabilities.md) | `contents: read`, `issues: write` | `scan`: `contents: read`, `issues: write` |
 | [`ru-yaml-lint.yml`](ru-yaml-lint.md) | `contents: read` | `yamllint`: `contents: read` |
 <!-- /generated -->
 

@@ -110,6 +110,7 @@ workflow's job permissions ever differ from this table.
 | [`ru-pin-hygiene.yml`](.github/workflows/ru-pin-hygiene.yml) | `contents: read` | checkout; read the pinned repositories' tags, checks and files through the API |
 | [`ru-traceability.yml`](.github/workflows/ru-traceability.yml) | `contents: read` | checkout of the caller and of ci-tools (checker) |
 | [`ru-layering.yml`](.github/workflows/ru-layering.yml) | `contents: read` | checkout of the caller and of ci-tools (checker, toolchain pins) |
+| [`ru-vulnerabilities.yml`](.github/workflows/ru-vulnerabilities.yml) | `contents: read`, `issues: write` | checkout of the caller, of ci-tools (scanner) and of kb-core (Mbed TLS list reader); open or update the one issue |
 | [`ru-catalog.yml`](.github/workflows/ru-catalog.yml) | `contents: read` | checkout; read each pin's `driver.yml` and licence through the API |
 | [`ru-cpp-lint.yml`](.github/workflows/ru-cpp-lint.yml) | `contents: read` | checkout |
 | [`ru-docs-linkcheck.yml`](.github/workflows/ru-docs-linkcheck.yml) | `contents: read` | checkout |
@@ -600,6 +601,28 @@ jobs:
 | `enforce` | boolean | no | `true` | Fail the job on a finding; false reports only (the count is in the outputs) |
 | `artifact_name` | string | no | `layering-report` | Name of the report artifact (SARIF, JSON, build log) |
 <!-- inputs:ru-layering.yml:end -->
+
+### ru-vulnerabilities
+
+Known vulnerabilities of the third-party source a repository pins as submodules or in `vendor.lock`, which Dependabot
+does not see: each pinned commit is asked about in OSV, and for Mbed TLS the project's own list is read too. Findings
+go to one issue; the job fails only when the scan fails. For a weekly schedule. See
+[docs/ru-vulnerabilities.md](docs/ru-vulnerabilities.md).
+
+```yaml
+jobs:
+  scan:
+    uses: kokeb-labs/ci-tools/.github/workflows/ru-vulnerabilities.yml@<commit SHA>
+    permissions:
+      contents: read
+      issues: write
+```
+
+<!-- inputs:ru-vulnerabilities.yml:start -->
+| Input | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `own` | string | no | `kokeb-labs` | Space-separated owner prefixes whose submodules are not scanned (they scan themselves) |
+<!-- inputs:ru-vulnerabilities.yml:end -->
 
 ### ru-catalog
 

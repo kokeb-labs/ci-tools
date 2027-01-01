@@ -1,0 +1,88 @@
+---
+# Known vulnerabilities of the third-party source a repository pins as submodules or in vendor.lock
+# (docs/ru-vulnerabilities.md): each pinned upstream commit is asked about in OSV, and for Mbed TLS the project's own
+# list is read too. A finding opens or updates ONE issue; the job fails only when the scan itself fails. Meant for the
+# weekly schedule docs/triggers.md allows, so this file has no cache or restore step and nothing sensitive, checks out
+# the caller's triggering commit, and every action is pinned by a commit SHA.
+name: 🛡️ [RU] Vulnerabilities
+
+on:
+  workflow_call:
+    inputs:
+      own:
+        description: "Space-separated owner prefixes whose submodules are not scanned (they scan themselves)"
+        type: string
+        required: false
+        default: "kokeb-labs"
+    outputs:
+      open:
+        description: "Number of known advisories"
+        value: ${{ jobs.scan.outputs.open }}
+
+permissions: {}
+
+jobs:
+  scan:
+    name: Scan the pinned third-party source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write  # the one issue TITLE; nothing else is written
+    outputs:
+      open: ${{ steps.scan.outputs.open }}
+    steps:
+      # Submodules are not needed: their pinned commits are in the index.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # The script at the commit of this workflow (the same trust as this file).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ fromJSON(toJSON(job)).workflow_repository || 'kokeb-labs/ci-tools' }}
+          ref: ${{ fromJSON(toJSON(job)).workflow_sha || 'v1' }}
+          path: .ru-vulnerabilities/ci-tools
+          sparse-checkout: tools/vulnerabilities
+          persist-credentials: false
+      # The reader of the Mbed TLS advisory list: one file of the public kb-core, which keeps and tests it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: kokeb-labs-platform/kb-core
+          ref: 31af2095512693cd283c6206e5aec2dfb6ad514a  # main of 2026-12-31
+          path: .ru-vulnerabilities/kb-core
+          sparse-checkout: tools/vuln
+          persist-credentials: false
+      - name: Scan (a failure here fails the job; nothing below runs)
+        id: scan
+        env:
+          OWN: ${{ inputs.own }}
+        run: |
+          set -euo pipefail
+          args=()
+          for o in $OWN; do args+=(--own "$o"); done
+          python3 .ru-vulnerabilities/ci-tools/tools/vulnerabilities/vendored.py "${args[@]}" \
+            --mbedtls-list .ru-vulnerabilities/kb-core/tools/vuln/mbedtls_list.py --out "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the one issue up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPEN: ${{ steps.scan.outputs.open }}
+          TITLE: Known vulnerabilities in pinned third-party source
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/report.md"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")] | first | .number // empty")
+          if [ -z "$number" ]; then
+            if [ "$OPEN" != 0 ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$report"
+            fi
+            exit 0
+          fi
+          gh issue view "$number" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/old.md"
+          old=$(head -n 1 "$RUNNER_TEMP/old.md" | tr -d '\r')
+          if [ "$old" != "$(head -n 1 "$report")" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$report"
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" \
+              --body "The scan of $(date -u +%F) lists other advisories than before ($OPEN now); the description is updated."
+          fi

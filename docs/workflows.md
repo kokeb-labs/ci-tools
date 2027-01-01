@@ -37,6 +37,7 @@ job starts ([Permissions contract](permissions.md)).
 | [`ru-repo-checks.yml`](ru-repo-checks.md) | The small checks of a repository (sign-off, organisation standard, Markdown and YAML lint, handbook rules, template drift and cppcheck) as steps of one job, with the same scripts and failure rules as their single workflows. | `contents: read`, `pull-requests: read` |
 | [`ru-template-drift.yml`](ru-template-drift.md) | Find the files a driver or library has let drift from [driver-template](https://github.com/kokeb-labs/driver-template). | `contents: read` |
 | [`ru-traceability.yml`](ru-traceability.md) | Trace every requirement of a component to the host tests that verify it, and read each test's result from the CI run. | `contents: read` |
+| [`ru-vulnerabilities.yml`](ru-vulnerabilities.md) | Learn every week whether the third-party C and C++ source a repository pins has a known vulnerability. | `contents: read`, `issues: write` |
 | [`ru-yaml-lint.yml`](ru-yaml-lint.md) | Lint YAML files with yamllint against the repository's own rules. | `contents: read` |
 <!-- /generated -->
 
@@ -51,6 +52,7 @@ job starts ([Permissions contract](permissions.md)).
 | keeps Markdown or YAML | [`ru-markdown-lint`](ru-markdown-lint.md), [`ru-yaml-lint`](ru-yaml-lint.md) |
 | tags releases | [`ru-release`](ru-release.md) |
 | builds ESP32 firmware with ESP-IDF | [`ru-build`](ru-build.md), and [`ru-release-firmware`](ru-release-firmware.md) to ship the tested firmware ([ESP-IDF quickstart](esp-idf-quickstart.md)) |
+| pins third-party C or C++ source | [`ru-vulnerabilities`](ru-vulnerabilities.md), weekly |
 | takes pull requests | [`dco`](dco.md): every commit signed off by its author |
 | is a Kokeb Labs repository | [`org-standard-check`](org-standard-check.md): the required root files and the MIT licence |
 
