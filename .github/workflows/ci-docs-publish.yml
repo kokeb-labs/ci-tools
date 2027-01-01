@@ -8,6 +8,9 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:  # any base branch, so stacked pull requests are checked too
+  # Only for release.yml, which starts this workflow on the tag it made: a tag pushed with GITHUB_TOKEN starts no
+  # workflow. The exception and its limits: docs/triggers.md, "The documentation site after a release".
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,11 +28,13 @@ jobs:
       # Release tags here move every few merges; publish one version per minor release.
       release_version: minor
       deploy: true
+      cache: ${{ github.event_name != 'workflow_dispatch' }}  # a started run reads and writes no Actions cache
 
   # Self-test: a site whose Jekyll source is a subdirectory with its config
   # inside it (the layout product repos use with docs/), plus a Doxyfile whose
   # OUTPUT_DIRECTORY parent does not exist. Never deploys.
   selftest-site-in-subdir:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     uses: ./.github/workflows/ru-docs-publish.yml
     permissions:
       contents: write  # the workflow's contract; deploy_pages is false
@@ -49,6 +54,7 @@ jobs:
   # strict build, the plugin's unversioned switch and the offline link check, through the real workflow. Never
   # deploys (pull requests never deploy, and deploy is false).
   selftest-mkdocs-unversioned:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     uses: ./.github/workflows/ru-mkdocs-publish.yml
     permissions:
       contents: write

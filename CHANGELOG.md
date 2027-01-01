@@ -26,6 +26,14 @@ that heading.
   in the release notes.
 - `ru-traceability`: `enforce` defaults to `false`, so a finding warns and does not block a merge.
 
+### Fixed
+
+- The documentation site of this repository gets a page for each release again; `latest` had stayed at 1.16. `release.yml`
+  starts `ci-docs-publish.yml` on the tag it made, because a tag pushed with `GITHUB_TOKEN` starts no workflow. For this
+  the trigger policy has one more narrow exception (`docs/triggers.md`), which holds only in this repository and which
+  `check_triggers.py` enforces. Nothing changes for callers: their documentation workflow still may not have
+  `workflow_dispatch`.
+
 ## [1.37.4] - 2026-12-31
 
 ### Changed
