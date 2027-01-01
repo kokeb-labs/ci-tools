@@ -633,6 +633,7 @@ class TemplateSiteTest(unittest.TestCase):
         env = dict(os.environ, NO_MKDOCS_2_WARNING="1")
         env.pop("KOKEB_DOCS_ROOT", None)
         env.pop("KOKEB_DOCS_CONFIG", None)
+        env.pop("KOKEB_DOCS_BRAND", None)  # the brand of the template, not the one this module sets
         return subprocess.run([sys.executable, "-m", "kokeb_mkdocs_theme.cli", *args], cwd=cwd, env=env,
                               capture_output=True, text=True)
 
