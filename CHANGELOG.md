@@ -15,6 +15,22 @@ that heading.
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-31
+
+### Added
+
+- `ru-vulnerabilities`: asks OSV about every third-party submodule and every `vendor.lock` entry a repository pins, and
+  the Mbed TLS project's own list for Mbed TLS, and keeps one issue with the known advisories. For the weekly schedule
+  the trigger policy already allows; see `docs/ru-vulnerabilities.md`.
+
+### Fixed
+
+- The documentation site of this repository gets a page for each release again; `latest` had stayed at 1.16. `release.yml`
+  starts `ci-docs-publish.yml` on the tag it made, because a tag pushed with `GITHUB_TOKEN` starts no workflow. For this
+  the trigger policy has one more narrow exception (`docs/triggers.md`), which holds only in this repository and which
+  `check_triggers.py` enforces. Nothing changes for callers: their documentation workflow still may not have
+  `workflow_dispatch`.
+
 ## [1.38.0] - 2026-12-31
 
 ### Changed
@@ -27,14 +43,6 @@ that heading.
   a repository with `docs/requirements.yml` attaches no matrix. Requirements not yet approved are warned about and listed
   in the release notes.
 - `ru-traceability`: `enforce` defaults to `false`, so a finding warns and does not block a merge.
-
-### Fixed
-
-- The documentation site of this repository gets a page for each release again; `latest` had stayed at 1.16. `release.yml`
-  starts `ci-docs-publish.yml` on the tag it made, because a tag pushed with `GITHUB_TOKEN` starts no workflow. For this
-  the trigger policy has one more narrow exception (`docs/triggers.md`), which holds only in this repository and which
-  `check_triggers.py` enforces. Nothing changes for callers: their documentation workflow still may not have
-  `workflow_dispatch`.
 
 ## [1.37.4] - 2026-12-31
 
