@@ -251,10 +251,17 @@ const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const out = { failed: null, errors: [], notices: [], info: [] };
 const summary = { addHeading() { return this; }, addRaw() { return this; }, async write() { return this; } };
 const core = {
+  warning: (m) => out.notices.push(m),
   setFailed: (m) => { out.failed = m; }, error: (m) => out.errors.push(m),
   notice: (m) => out.notices.push(m), info: (m) => out.info.push(m), summary,
 };
-const github = { rest: { pulls: { listCommits: "listCommits" } }, paginate: async () => input.commits };
+const getContent = async (q) => {
+  out.list_request = q;
+  if (input.bot_list === null) throw new Error("Not Found");
+  return { data: { content: Buffer.from(input.bot_list).toString("base64") } };
+};
+const github = { rest: { pulls: { listCommits: "listCommits" }, repos: { getContent } },
+                 paginate: async () => input.commits };
 const context = { payload: input.payload, eventName: input.event, repo: { owner: "o", repo: "r" } };
 Object.assign(process.env, input.env);
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -262,6 +269,23 @@ new AsyncFunction("require", "github", "context", "core", input.script)(require,
   .then(() => console.log(JSON.stringify(out)))
   .catch((e) => { console.error(e); process.exit(2); });
 """
+
+
+BOT_LIST = pathlib.Path(HERE, "..", "..", "tools", "trusted_bots", "bots.json")
+DEPENDABOT = {"login": "dependabot[bot]", "id": 49699333, "type": "Bot"}
+WEB_FLOW = {"login": "web-flow", "id": 19864447, "type": "User"}
+
+
+def _bot_commit(sha: str = "a", author: dict | None = None, committer: dict | None = None,
+                verified: bool = True) -> dict:
+    """A commit as Dependabot makes them; each argument spoils one part of it."""
+    author = DEPENDABOT if author is None else author
+    c = _commit(sha, "Bump x\n\nSigned-off-by: dependabot[bot] <support@github.com>\n", name="dependabot[bot]",
+                email="49699333+dependabot[bot]@users.noreply.github.com")
+    c["author"] = author
+    c["committer"] = WEB_FLOW if committer is None else committer
+    c["commit"]["verification"] = {"verified": verified, "reason": "valid" if verified else "unsigned"}
+    return c
 
 
 def _commit(sha: str, message: str, name: str = "Ada Lovelace", email: str = "ada@example.org",
@@ -273,15 +297,18 @@ def _commit(sha: str, message: str, name: str = "Ada Lovelace", email: str = "ad
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class Dco(unittest.TestCase):
     def run_dco(self, commits, event="pull_request", allow_bots="true", skip_merges="true", count=None,
-                pr_login="ada", association="CONTRIBUTOR", exempt_associations="OWNER,MEMBER", exempt_logins="N3b3x"):
+                pr_login="ada", association="CONTRIBUTOR", exempt_associations="OWNER,MEMBER", exempt_logins="N3b3x",
+                pr_user=None, bot_list=""):
         import json
         step = _workflow("dco.yml")["jobs"]["dco"]["steps"][0]
         payload = {"pull_request": {"number": 1, "commits": len(commits) if count is None else count,
-                                    "user": {"login": pr_login}, "author_association": association}}
+                                    "user": pr_user or {"login": pr_login}, "author_association": association}}
         data = {"script": step["with"]["script"], "commits": commits, "event": event,
+                "bot_list": None if bot_list is None else bot_list or BOT_LIST.read_text(encoding="utf-8"),
                 "payload": payload if event.startswith("pull_request") else {},
                 "env": {"ALLOW_BOTS": allow_bots, "SKIP_MERGE_COMMITS": skip_merges,
-                        "EXEMPT_ASSOCIATIONS": exempt_associations, "EXEMPT_LOGINS": exempt_logins}}
+                        "EXEMPT_ASSOCIATIONS": exempt_associations, "EXEMPT_LOGINS": exempt_logins,
+                        "TOOLS_REPOSITORY": "kokeb-labs/ci-tools", "TOOLS_REF": "abc123"}}
         r = subprocess.run(["node", "-e", DCO_HARNESS], input=json.dumps(data), capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -314,11 +341,59 @@ class Dco(unittest.TestCase):
         msg = "Fix\n\nPlease add Signed-off-by: Ada Lovelace <ada@example.org> next time\n"
         self.assertIsNotNone(self.run_dco([_commit("a", msg)])["failed"])
 
-    def test_bot_skipped_unless_disabled(self):
-        bot = _commit("a", "Bump\n", name="dependabot[bot]", email="x@users.noreply.github.com",
-                      login="dependabot[bot]", user_type="Bot")
-        self.assertIsNone(self.run_dco([bot])["failed"])
-        self.assertIsNotNone(self.run_dco([bot], allow_bots="false")["failed"])
+    def on_bot_pr(self, commits, **kw):
+        return self.run_dco(commits, pr_user=DEPENDABOT, association="NONE", **kw)
+
+    def test_genuine_bot_commit_skipped_unless_disabled(self):
+        out = self.on_bot_pr([_bot_commit()])
+        self.assertIsNone(out["failed"])
+        self.assertEqual(out["list_request"], {"owner": "kokeb-labs", "repo": "ci-tools", "ref": "abc123",
+                                               "path": "tools/trusted_bots/bots.json"})
+        self.assertIsNotNone(self.on_bot_pr([_bot_commit()], allow_bots="false")["failed"])
+
+    def test_spoofed_bot_commits_are_checked(self):
+        human = {"login": "mallory", "id": 7, "type": "User"}
+        no_signature = _bot_commit()
+        del no_signature["commit"]["verification"]
+        by_name_only = _bot_commit(author=human)
+        spoofs = {
+            "the bot's email on an unsigned commit": _bot_commit(committer=human, verified=False),
+            "signed with the committer's own key": _bot_commit(committer=human),
+            "web-flow named but not verified": _bot_commit(verified=False),
+            "no verification at all": no_signature,
+            "another account behind web-flow's login": _bot_commit(committer=dict(WEB_FLOW, id=7)),
+            "no committer account": _bot_commit(committer={}),
+            "another account with the bot's login": _bot_commit(author=dict(DEPENDABOT, id=7)),
+            "a person who only wrote the bot's name": by_name_only,
+            "a bot that is not listed": _bot_commit(author={"login": "evil[bot]", "id": 8, "type": "Bot"}),
+        }
+        for why, commit in spoofs.items():
+            with self.subTest(why):
+                self.assertIsNotNone(self.on_bot_pr([commit])["failed"])
+
+    def test_genuine_bot_commit_on_another_authors_pull_request_is_checked(self):
+        self.assertIsNotNone(self.run_dco([_bot_commit()])["failed"])
+        other = {"login": "evil[bot]", "id": 8, "type": "Bot"}
+        self.assertIsNotNone(self.run_dco([_bot_commit()], pr_user=other)["failed"])
+
+    def test_human_commit_on_a_bot_pull_request_is_checked(self):
+        out = self.on_bot_pr([_bot_commit(), _commit("b", "Fix the bump\n")])
+        self.assertIn("1 of 1", out["failed"])
+        self.assertIsNone(self.on_bot_pr([_bot_commit(), _commit("b", self.SIGNED)])["failed"])
+
+    def test_unreadable_or_broken_bot_list_exempts_nobody(self):
+        for bot_list in (None, "not json"):
+            with self.subTest(bot_list):
+                out = self.on_bot_pr([_bot_commit()], bot_list=bot_list)
+                self.assertIsNotNone(out["failed"])
+                self.assertIn("no bot is exempt", out["notices"][0])
+
+    def test_listed_bots_are_named_with_their_account_id(self):
+        import json
+        bots = json.loads(BOT_LIST.read_text(encoding="utf-8"))["bots"]
+        self.assertEqual([(b["login"], b["id"]) for b in bots], [("dependabot[bot]", 49699333)])
+        for bot in bots:
+            self.assertTrue(bot["reason"])
 
     def test_merge_commit_skipped_unless_disabled(self):
         merge = _commit("a", "Merge main\n", parents=2)

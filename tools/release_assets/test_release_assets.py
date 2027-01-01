@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Unit tests for release_assets.py: run with `python tools/release_assets/test_release_assets.py`."""
 
+import contextlib
 import hashlib
+import io
 import json
 import os
 import subprocess
@@ -12,7 +14,8 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import release_assets  # noqa: E402
+import release_assets
+import traceability_gate  # noqa: E402
 
 
 def run(*cmd, cwd):
@@ -159,6 +162,73 @@ class ReleaseAssets(unittest.TestCase):
     def test_unknown_licence_is_noassertion(self):
         (self.repo / "LICENSE").write_text("Proprietary\n")
         self.assertEqual(release_assets.license_of(self.repo), "NOASSERTION")
+
+
+class TraceabilityGate(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "docs").mkdir()
+        (self.root / "docs/requirements.yml").write_text("schema: kokeb.requirements/1\n")
+
+    def matrix(self, statuses=("approved",), findings=(), commit="abc", name="traceability"):
+        folder = self.root / "evidence" / name
+        folder.mkdir(parents=True)
+        reqs = [{"id": f"REQ-DEMO-{n:03}", "status": s} for n, s in enumerate(statuses, 1)]
+        (folder / "verification.json").write_text(json.dumps(
+            {"schema": "kokeb.verification/1", "component": "DEMO", "origin": {"Commit": commit},
+             "requirements": reqs, "findings": list(findings)}))
+
+    def gate(self, names="traceability"):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = traceability_gate.main(["--repo", str(self.root), "--commit", "abc", "--evidence",
+                                           str(self.root / "evidence"), "--evidence-names", names,
+                                           "--notes", str(self.root / "notes.md")])
+        return code, out.getvalue(), (self.root / "notes.md").read_text()
+
+    def test_complete_and_approved_passes_silently(self):
+        self.matrix(("approved", "superseded"))
+        self.assertEqual(self.gate(), (0, "", ""))
+
+    def test_unapproved_requirements_only_warn_and_are_in_the_notes(self):
+        self.matrix(("approved", "proposed"))
+        code, log, notes = self.gate()
+        self.assertEqual(code, 0, log)
+        self.assertIn("::warning::DEMO: 1 of 2 requirements are not approved yet: REQ-DEMO-002", log)
+        self.assertIn("## Requirements not yet approved", notes)
+        self.assertIn("REQ-DEMO-002", notes)
+
+    def test_any_finding_refuses_the_release(self):
+        for rule in ("TRACE-005", "TRACE-007", "TRACE-008", "TRACE-012"):
+            with self.subTest(rule):
+                self.matrix(findings=[{"rule": rule, "path": "p", "line": 1, "text": "x\n::notice::y"}], name=rule)
+                code, log, _ = self.gate(rule)
+                self.assertEqual(code, 1)
+                self.assertIn(f"::error::{rule}: p:1: x%0A::notice::y", log)
+
+    def test_matrix_of_another_commit_is_refused(self):
+        self.matrix(commit="def")
+        self.assertEqual(self.gate()[0], 1)
+
+    def test_unreadable_matrix_is_refused(self):
+        for name, text in (("a", "not json"), ("b", '{"schema": "kokeb.verification/1"}'), ("c", "[]")):
+            with self.subTest(name):
+                (self.root / "evidence" / name).mkdir(parents=True)
+                (self.root / "evidence" / name / "verification.json").write_text(text)
+                self.assertEqual(self.gate(name)[0], 1)
+
+    def test_requirements_without_a_matrix_are_refused(self):
+        code, log, _ = self.gate("")
+        self.assertEqual(code, 1)
+        self.assertIn("no traceability matrix", log)
+        self.matrix(name="unnamed")  # only a named artifact counts
+        self.assertEqual(self.gate()[0], 1)
+
+    def test_no_requirements_and_no_matrix_passes(self):
+        (self.root / "docs/requirements.yml").unlink()
+        self.assertEqual(self.gate(""), (0, "", ""))
 
 
 if __name__ == "__main__":

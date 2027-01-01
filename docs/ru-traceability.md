@@ -134,11 +134,17 @@ jobs:
       contents: read
     with:
       junit_artifact: host-tests-junit
-      enforce: false          # report only, until the requirements are approved
 ```
 
 The checker reads the lines `[ RUN  ] name` and `[  OK  ] name` that the driver template's test harness prints. A test
 that starts and prints no result counts as failed.
+
+## Merges and releases
+
+Traceability never blocks a merge: a finding is a warning. A release is where it must be complete.
+[`ru-release-firmware`](ru-release-firmware.md#requirements-traceability) reads the matrix of the tagged commit's run
+and refuses the release on any finding. A requirement that is still `proposed` is not a finding; the release log and
+notes name it.
 
 ## Generated pages
 
@@ -152,7 +158,7 @@ of `docs/contract.md` between these two lines when the page has them:
 
 ## Report
 
-Each finding is an annotation, an error or with `enforce: false` a warning. The run summary has the counts per
+Each finding is an annotation, a warning or with `enforce: true` an error. The run summary has the counts per
 compiler. With `junit_artifact` the artifact holds `verification.md` and `verification.json` with the results, the
 commit and the run, and the exact inputs: `requirements.yml` and the JUnit files. Attach it to a release with
 [`ru-release-firmware`](ru-release-firmware.md#attach-the-verification-evidence).
@@ -167,7 +173,7 @@ commit and the run, and the exact inputs: `requirements.yml` and the JUnit files
 | `code_paths` | string | `inc src` | Space-separated folders whose code carries the // Implements: tags |
 | `test_paths` | string | `tests` | Space-separated folders whose tests carry the // Verifies: tags |
 | `junit_artifact` | string | empty | Artifact of this run with the CTest --output-junit files, one per compiler (gcc.xml, clang.xml): the file name is the column's name. Empty checks the links only. |
-| `enforce` | boolean | `true` | Fail the job on a finding; false reports only (the counts are in the outputs) |
+| `enforce` | boolean | `false` | Fail the job on a finding. False, the default, reports only (the counts are in the outputs), so traceability never blocks a merge; ru-release-firmware refuses the release instead. |
 | `artifact_name` | string | `traceability` | Name of the artifact with the matrix and its results (written when junit_artifact is set) |
 <!-- /generated -->
 

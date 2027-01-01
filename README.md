@@ -556,7 +556,7 @@ jobs:
 | `code_paths` | string | no | `inc src` | Space-separated folders whose code carries the // Implements: tags |
 | `test_paths` | string | no | `tests` | Space-separated folders whose tests carry the // Verifies: tags |
 | `junit_artifact` | string | no | `""` | Artifact of this run with the CTest --output-junit files, one per compiler (gcc.xml, clang.xml): the file name is the column's name. Empty checks the links only. |
-| `enforce` | boolean | no | `true` | Fail the job on a finding; false reports only (the counts are in the outputs) |
+| `enforce` | boolean | no | `false` | Fail the job on a finding. False, the default, reports only (the counts are in the outputs), so traceability never blocks a merge; ru-release-firmware refuses the release instead. |
 | `artifact_name` | string | no | `traceability` | Name of the artifact with the matrix and its results (written when junit_artifact is set) |
 <!-- inputs:ru-traceability.yml:end -->
 
@@ -1039,7 +1039,7 @@ jobs:
 | Input | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `run_dco` | boolean | no | `true` | Run the DCO sign-off check (pull requests; on other events it passes with nothing to check) |
-| `dco_allow_bots` | boolean | no | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
+| `dco_allow_bots` | boolean | no | `true` | Accept without a sign-off the genuine commits of the bots named in ci-tools tools/trusted_bots/bots.json (Dependabot), on the pull requests those bots open. Genuine: GitHub committed and signed the commit. Every other commit of such a pull request is still checked. |
 | `dco_skip_merge_commits` | boolean | no | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
 | `dco_exempt_associations` | string | no | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
 | `dco_exempt_logins` | string | no | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |
@@ -1094,7 +1094,7 @@ jobs:
 <!-- inputs:dco.yml:start -->
 | Input | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `allow_bots` | boolean | no | `true` | Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as Dependabot or github-actions, without a sign-off. |
+| `allow_bots` | boolean | no | `true` | Accept without a sign-off the genuine commits of the bots named in ci-tools tools/trusted_bots/bots.json (Dependabot), on the pull requests those bots open. Genuine: GitHub committed and signed the commit. Every other commit of such a pull request is still checked. |
 | `skip_merge_commits` | boolean | no | `true` | Accept merge commits (more than one parent) without a sign-off; they add no authored change of their own. |
 | `exempt_associations` | string | no | `OWNER,MEMBER` | Pull request authors whose association with the repository (GitHub's author_association, such as OWNER, MEMBER or COLLABORATOR) exempts their own commits from the sign-off, separated by commas or spaces. Empty: everyone signs off. Commits by anyone else in the same pull request still need a sign-off. |
 | `exempt_logins` | string | no | `N3b3x` | GitHub logins whose pull requests are treated like an exempt association, separated by commas or spaces. GitHub reports a member whose organisation membership is private as CONTRIBUTOR, so the organisation's maintainers are listed here by login (the same owner as CODEOWNERS); a machine user goes here too. |

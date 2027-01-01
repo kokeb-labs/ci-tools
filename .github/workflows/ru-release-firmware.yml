@@ -143,6 +143,17 @@ jobs:
           sparse-checkout: tools/release_assets
           persist-credentials: false
 
+      # CI only reports on traceability; the release is where it must be complete (docs/ru-release-firmware.md).
+      - name: Check the requirements traceability of the released commit
+        env:
+          COMMIT: ${{ inputs.commit || github.sha }}
+          EVIDENCE: ${{ inputs.evidence_artifacts }}
+        run: |
+          set -euo pipefail
+          python3 -I .release-assets/tools/release_assets/traceability_gate.py --commit "$COMMIT" \
+            --evidence evidence --evidence-names "$EVIDENCE" --notes "$RUNNER_TEMP/traceability-notes.md"
+          cat "$RUNNER_TEMP/traceability-notes.md" >> "$GITHUB_STEP_SUMMARY"
+
       # Source archive with a stable checksum, SPDX 2.3 SBOM and SHA256SUMS (tools/release_assets).
       - name: Build source archive, SBOM and checksums
         env:
@@ -159,7 +170,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Create the release; GitHub writes the notes
+      # Create the release; GitHub writes the notes, below the requirements not yet approved
       - name: Create Release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
         with:
@@ -168,4 +179,5 @@ jobs:
           fail_on_unmatched_files: true
           draft: ${{ inputs.draft }}
           prerelease: ${{ inputs.prerelease }}
+          body_path: ${{ runner.temp }}/traceability-notes.md
           generate_release_notes: true

@@ -25,8 +25,9 @@ on:
     inputs:
       allow_bots:
         description: >-
-          Accept commits whose GitHub author is a bot account (type Bot, or a login ending in [bot]), such as
-          Dependabot or github-actions, without a sign-off.
+          Accept without a sign-off the genuine commits of the bots named in ci-tools
+          tools/trusted_bots/bots.json (Dependabot), on the pull requests those bots open. Genuine: GitHub
+          committed and signed the commit. Every other commit of such a pull request is still checked.
         type: boolean
         required: false
         default: true
@@ -71,6 +72,8 @@ jobs:
           SKIP_MERGE_COMMITS: ${{ inputs.skip_merge_commits }}
           EXEMPT_ASSOCIATIONS: ${{ inputs.exempt_associations }}
           EXEMPT_LOGINS: ${{ inputs.exempt_logins }}
+          TOOLS_REPOSITORY: ${{ fromJSON(toJSON(job)).workflow_repository || 'kokeb-labs/ci-tools' }}
+          TOOLS_REF: ${{ fromJSON(toJSON(job)).workflow_sha || 'v1' }}
         with:
           script: |
             // Every commit needs a Signed-off-by trailer naming its author (name and email, case-insensitive).
@@ -97,6 +100,33 @@ jobs:
                         "their own commits need no sign-off, anyone else's still do");
             }
 
+            // The bots that need no sign-off are named in one file of kokeb-labs/ci-tools, read at this workflow's own
+            // commit: a caller cannot extend it. If it cannot be read, no bot is exempt.
+            let trustedBots;
+            const readTrustedBots = async () => {
+              const [owner, repo] = process.env.TOOLS_REPOSITORY.split("/");
+              try {
+                const { data } = await github.rest.repos.getContent({
+                  owner, repo, path: "tools/trusted_bots/bots.json", ref: process.env.TOOLS_REF,
+                });
+                return JSON.parse(Buffer.from(data.content, "base64").toString("utf8")).bots;
+              } catch (error) {
+                core.warning(`DCO: cannot read the trusted bot list, so no bot is exempt: ${error.message}`);
+                return [];
+              }
+            };
+            // A commit author is only text: anyone can commit with a bot's name and email, and GitHub then shows the
+            // bot as the author. A genuine bot commit is on a pull request that bot opened, and is committed and
+            // signed by GitHub itself (web-flow), which GitHub does not do for an author somebody else supplies.
+            const isTrustedBot = async (c) => {
+              trustedBots = trustedBots || await readTrustedBots();
+              const is = (account, bot) => !!account && account.login === bot.login && account.id === bot.id;
+              const verification = c.commit.verification || {};
+              return trustedBots.some((bot) => is(c.author, bot) && is(pr.user, bot) && pr.user.type === "Bot") &&
+                verification.verified === true && verification.reason === "valid" &&
+                is(c.committer, { login: "web-flow", id: 19864447 });
+            };
+
             const commits = await github.paginate(github.rest.pulls.listCommits, {
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -119,8 +149,8 @@ jobs:
                 continue;
               }
               const user = c.author || {};
-              if (allowBots && (user.type === "Bot" || /\[bot\]$/.test(user.login || ""))) {
-                core.info(`${sha} bot author ${user.login}: skipped`);
+              if (allowBots && user.type === "Bot" && await isTrustedBot(c)) {
+                core.info(`${sha} genuine commit of the listed bot ${user.login}: skipped`);
                 continue;
               }
               if (prExempt && String(user.login || "").toLowerCase() === prLogin) {

@@ -1,0 +1,10 @@
+{
+  "schema": "kokeb.trusted-bots/1",
+  "bots": [
+    {
+      "login": "dependabot[bot]",
+      "id": 49699333,
+      "reason": "Dependency updates GitHub opens and signs itself (owner decision, 2026-12-31)"
+    }
+  ]
+}
