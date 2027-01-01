@@ -15,6 +15,14 @@ that heading.
 
 ## [Unreleased]
 
+## [1.39.1] - 2026-12-31
+
+### Fixed
+
+- `ru-build` with the native ESP-IDF install failed for a release tag such as v5.5.7 ("moved during the job"): it compared
+  the id of the tag object with the commit of the clone. It now resolves the tag to its commit. Callers with espidf-tools
+  1.1.0 need this, because these tools give `idf_ref: v5.5.7`.
+
 ## [1.39.0] - 2026-12-31
 
 ### Added

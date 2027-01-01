@@ -353,7 +353,9 @@ jobs:
           esac
           sha=""
           for attempt in 1 2 3; do
-            sha=$(git ls-remote https://github.com/espressif/esp-idf "$ref" | cut -c1-40) && [ -n "$sha" ] && break
+            # An annotated tag has its own object id; the line "<ref>^{}", which comes last, has its commit.
+            sha=$(git ls-remote https://github.com/espressif/esp-idf "$ref" "$ref^{}" | tail -n 1 | cut -c1-40) \
+              && [ -n "$sha" ] && break
             sleep $((attempt * 10))
           done
           if [ -z "$sha" ]; then echo "::error::ESP-IDF $IDF_VERSION not found"; exit 1; fi
