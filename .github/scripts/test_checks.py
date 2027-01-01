@@ -637,10 +637,12 @@ class Triggers(unittest.TestCase):
               contents: read
         """)
 
-    def check(self, name: str, text: str) -> subprocess.CompletedProcess:
+    def check(self, name: str, text: str, beside: str = "") -> subprocess.CompletedProcess:
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / name
             path.write_text(text)
+            if beside:
+                (pathlib.Path(tmp) / beside).write_text("")
             return run("check_triggers.py", str(path))
 
     def test_the_floor_caller_may_be_scheduled(self):
@@ -772,6 +774,84 @@ class Triggers(unittest.TestCase):
         text = self.VULN_REUSABLE.replace("      refresh_vulnerabilities: true\n", "").replace(
             "      cache: false\n", "")
         self.assertEqual(self.check("ci-vulnerabilities.yml", text).returncode, 0)
+
+
+    DOCS_SITE = textwrap.dedent("""\
+        on:
+          push:
+            branches: [main]
+            tags: ['v*']
+          pull_request:
+          workflow_dispatch:
+        permissions:
+          contents: read
+        jobs:
+          docs:
+            uses: ./.github/workflows/ru-mkdocs-publish.yml
+            permissions:
+              contents: write
+            with:
+              deploy: true
+              cache: ${{ github.event_name != 'workflow_dispatch' }}
+          selftest:
+            if: ${{ github.event_name != 'workflow_dispatch' }}
+            uses: ./.github/workflows/ru-docs-publish.yml
+            permissions:
+              contents: write
+        """)
+
+    def test_the_documentation_site_may_be_started_by_the_release(self):
+        self.assertEqual(self.check("ci-docs-publish.yml", self.DOCS_SITE).returncode, 0)
+        here = os.path.join(HERE, "..", "workflows")
+        for name in ("ci-docs-publish.yml", "release.yml"):
+            self.assertEqual(run("check_triggers.py", os.path.join(here, name)).returncode, 0, name)
+
+    def test_the_documentation_exception_is_only_for_its_file_name(self):
+        for name in ("docs.yml", "ci-docs.yml", "release.yml", "ru-mkdocs-publish.yml", "weekly-vulnerabilities.yml"):
+            self.assertEqual(self.check(name, self.DOCS_SITE).returncode, 1, name)
+
+    def test_the_documentation_exception_must_stay_narrow(self):
+        ok = self.DOCS_SITE
+        local = "./.github/workflows/ru-mkdocs-publish.yml"
+        for label, text in (
+                ("a repository that calls ci-tools", ok.replace(
+                    local, "kokeb-labs/ci-tools/.github/workflows/ru-mkdocs-publish.yml@v1")),
+                ("pinned remote", ok.replace(
+                    local, f"kokeb-labs/ci-tools/.github/workflows/ru-mkdocs-publish.yml@{self.SHA}")),
+                ("inputs", ok.replace("  workflow_dispatch:", "  workflow_dispatch:\n    inputs:\n      tag: {}")),
+                ("a self-test that runs too", ok.replace(
+                    "    if: ${{ github.event_name != 'workflow_dispatch' }}\n", "")),
+                ("a self-test under another condition", ok.replace(
+                    "    if: ${{ github.event_name != 'workflow_dispatch' }}", "    if: ${{ always() }}")),
+                ("a condition that only contains the guard", ok.replace(
+                    "    if: ${{ github.event_name != 'workflow_dispatch' }}",
+                    "    if: ${{ github.event_name != 'workflow_dispatch' || true }}")),
+                ("cache", ok.replace("cache: ${{ github.event_name != 'workflow_dispatch' }}", "cache: true")),
+                ("no cache input", ok.replace(
+                    "      cache: ${{ github.event_name != 'workflow_dispatch' }}\n", "")),
+                ("secrets", ok.replace("    with:\n", "    secrets: inherit\n    with:\n")),
+                ("ref", ok.replace("      deploy: true\n", "      deploy: true\n      theme_ref: x\n")),
+                ("more rights", ok.replace(
+                    "      contents: write\n    with", "      contents: write\n      actions: write\n    with")),
+                ("top-level write", ok.replace("  contents: read", "  contents: write")),
+                ("schedule too", ok.replace("  workflow_dispatch:", "  workflow_dispatch:\n  schedule: []")),
+                ("workflow_run too", ok.replace("  workflow_dispatch:", "  workflow_dispatch:\n  workflow_run: {}"))):
+            self.assertNotEqual(text, ok, label)
+            self.assertEqual(self.check("ci-docs-publish.yml", text).returncode, 1, label)
+
+    def test_a_release_job_that_starts_a_workflow_uses_nothing(self):
+        ok = ("on:\n  workflow_run: {}\npermissions: {}\njobs:\n  docs-site:\n    runs-on: x\n"
+              "    permissions:\n      actions: write\n    steps:\n      - run: gh workflow run x.yml\n")
+        here = "ru-mkdocs-publish.yml"  # the file that makes it this repository
+        self.assertEqual(self.check("release.yml", ok, here).returncode, 0)
+        self.assertEqual(self.check("release.yml", ok.replace("actions: write", "actions: write\n      contents: write")
+                                    ).returncode, 0, "a caller's release.yml")
+        for label, text in (
+                ("checkout", ok + f"      - uses: actions/checkout@{self.SHA}\n"),
+                ("more rights", ok.replace("actions: write", "actions: write\n      contents: write")),
+                ("write-all", ok.replace("permissions:\n      actions: write", "permissions: write-all")),
+                ("dispatch", ok.replace("  workflow_run: {}", "  workflow_dispatch:"))):
+            self.assertEqual(self.check("release.yml", text, here).returncode, 1, label)
 
 
 class PublishOrder(unittest.TestCase):

@@ -16,18 +16,20 @@ A workflow starts only from:
 `release.yml` is the one exception: it starts from `workflow_run` when the self-CI finishes on `main`, and checks out
 only the commit that self-CI tested.
 
-Two narrow exceptions, below: the weekly floor-compiler caller and the weekly vulnerability-scan caller. Otherwise not
-allowed: `workflow_dispatch`, `schedule`, `pull_request_target`, `issue_comment`, `workflow_run` (outside
-`release.yml`) and the other events that run in the default branch's context. To run a workflow again, use
-**Re-run jobs** on its run; to run it on a branch, push the branch or open a draft pull request.
+Three narrow exceptions, below: the weekly floor-compiler caller, the weekly vulnerability-scan caller, and the
+documentation site of this repository after a release. Otherwise not allowed: `workflow_dispatch`, `schedule`,
+`pull_request_target`, `issue_comment`, `workflow_run` (outside `release.yml`) and the other events that run in the
+default branch's context. To run a workflow again, use **Re-run jobs** on its run; to run it on a branch, push the
+branch or open a draft pull request.
 
 The self-CI enforces the rule: `.github/scripts/check_triggers.py` fails on any other trigger in
 `.github/workflows/` or in a template's workflows.
 
 ## The scheduled workflows
 
-There are two, each a caller with a fixed file name. Everything else that uses `schedule` or `workflow_dispatch`
-fails, and a new scheduled workflow needs a new exception here, with its reasoning.
+There are two, each a caller with a fixed file name. Apart from them and the
+[documentation site](#the-documentation-site-after-a-release), everything that uses `schedule` or `workflow_dispatch`
+fails, and a new one needs a new exception here, with its reasoning.
 
 ### The weekly floor-compiler check
 
@@ -72,6 +74,27 @@ else fails, and `ci-vulnerabilities.yml` fails on a cache step, a `cache:` input
 or an unguarded write job. A copy of the caller in the other direction does not widen anything: the floor caller still
 accepts only `contents: read`.
 
+## The documentation site after a release
+
+`release.yml` makes the release tag with `GITHUB_TOKEN`, and GitHub starts no workflow for such a tag. The site of this
+repository therefore got no page for a release, and `latest` stayed at an old version. GitHub makes one exception for
+that token: it may start a workflow that has `workflow_dispatch`. So `ci-docs-publish.yml` has that trigger, in this
+repository only, and the last job of `release.yml` starts it on the new tag. The other way, a GitHub App token, would
+need a stored key. It is safe because the run does no more than a pushed release tag would do:
+
+- it runs in the context of the tag it is started on, with the workflow and the code of that tag. It has no inputs;
+- only the site is built: the one job that runs is the call of the local `ru-mkdocs-publish.yml`, with no secrets and no
+  ref, and the self-tests in the same file do not run;
+- it reads and writes no cache (`cache: false`);
+- a person with write access can start it by hand on another branch. That run only builds: `ru-mkdocs-publish` publishes
+  from the default branch or a `v*` tag only;
+- in `release.yml`, the right to start workflows (`actions: write`) is in a job of its own, which has no checkout and no
+  action.
+
+`check_triggers.py` enforces the file name, the absence of inputs, the single call, its permissions and the cache, and
+the limits of that job in `release.yml`. A repository made from a template calls `ru-mkdocs-publish` from ci-tools and
+not as a local file, so the exception does not hold there.
+
 ## Why
 
 A run started by one of those events executes in the context of the default branch. It can write the Actions cache
@@ -86,12 +109,13 @@ reviewer can tell that from the expression alone. Removing the privileged trigge
 explaining it away: no run of these workflows can write the default branch's cache from code that a pull request
 chose.
 
-A manual trigger bought nothing a re-run does not give: every check already runs on each push and pull request.
+A manual trigger for the checks bought nothing a re-run does not give: every check already runs on each push and pull
+request.
 
 ## For callers
 
 Repositories made from driver-template follow the same rule: their workflow files have no `workflow_dispatch`
-either. An ESP-IDF clean build needs no manual input: the caches are keyed by IDF commit and source, and
+either, not even the documentation workflow. An ESP-IDF clean build needs no manual input: the caches are keyed by IDF commit and source, and
 `gh cache delete --all` empties them when a clean build is wanted.
 
 ## Code scanning: untrusted checkout

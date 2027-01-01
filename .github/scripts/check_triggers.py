@@ -23,7 +23,13 @@ a call of one reusable workflow: no steps, no secrets, no `ref:` input and exact
   (`github.ref` against the repository's default branch) on every job that has `contents: write`, and `cache: false`
   on a call of ci-docs.yml that refreshes the vulnerability data.
 
-Any other scheduled workflow still fails.
+A third narrow exception, for this repository only: ci-docs-publish.yml may use `workflow_dispatch`, because release.yml
+starts it on the tag it made (a tag pushed with GITHUB_TOKEN starts no workflow). The trigger has no inputs; every job
+either does not run for it or is only the call of the local ru-mkdocs-publish.yml without a cache. A repository made
+from a template calls that reusable from ci-tools, so its file of the same name does not pass. In release.yml of this
+repository, a job with `actions: write` has no action and no checkout.
+
+Any other scheduled or dispatched workflow still fails.
 
 Usage: check_triggers.py FILE...   (workflow files)
 """
@@ -43,6 +49,10 @@ FLOOR_CALLER = "weekly-floor-compilers.yml"
 FLOOR_REUSABLE = "ru-floor-compilers.yml"
 VULN_CALLER = "weekly-vulnerabilities.yml"
 VULN_REUSABLE = "ci-vulnerabilities.yml"
+DOCS_SITE = "ci-docs-publish.yml"
+DOCS_REUSABLE = "./.github/workflows/ru-mkdocs-publish.yml"
+NOT_DISPATCHED = "github.event_name != 'workflow_dispatch'"
+RELEASE = "release.yml"
 # caller file name -> (reusable it may call, top-level permissions it may have, permissions of the called job,
 #                      whether a tag such as @v1 may pin a remote reusable)
 SCHEDULED_CALLERS = {
@@ -54,6 +64,8 @@ EXCEPTION_NOTE = {
     VULN_CALLER: "docs/triggers.md, the vulnerability-scan exception",
     FLOOR_REUSABLE: "docs/triggers.md, the floor-compiler exception",
     VULN_REUSABLE: "docs/triggers.md, the vulnerability-scan exception",
+    DOCS_SITE: "docs/triggers.md, the documentation-site exception",
+    RELEASE: "docs/triggers.md, the documentation-site exception",
 }
 
 
@@ -157,6 +169,54 @@ def vuln_reusable_problems(text: str, doc: dict) -> list[str]:
     return out
 
 
+def _expression(value) -> str:
+    """The text of a `${{ }}` expression, or of a bare `if:`."""
+    return re.sub(r"^\$\{\{\s*(.*?)\s*\}\}$", r"\1", str(value).strip(), flags=re.S)
+
+
+def docs_site_problems(doc: dict) -> list[str]:
+    """Why ci-docs-publish.yml may not be started by workflow_dispatch (empty when it may)."""
+    out: list[str] = []
+    on = doc.get("on", doc.get(True))
+    if isinstance(on, dict) and on.get("workflow_dispatch"):
+        out.append("workflow_dispatch has inputs")
+    if doc.get("permissions") not in ({}, {"contents": "read"}):
+        out.append("top-level permissions must be {} or {contents: read} only")
+    called = 0
+    for job_name, job in (doc.get("jobs") or {}).items():
+        if _expression(job.get("if", "")) == NOT_DISPATCHED:
+            continue
+        called += 1
+        with_ = job.get("with") or {}
+        if job.get("uses") != DOCS_REUSABLE:
+            out.append(f"job {job_name} must only call {DOCS_REUSABLE}, or have if: {NOT_DISPATCHED}")
+        if "steps" in job or "secrets" in job:
+            out.append(f"job {job_name} has steps or secrets")
+        if [key for key in with_ if key.endswith("ref")]:
+            out.append(f"job {job_name} passes a ref")
+        if not _false(with_.get("cache")) and _expression(with_.get("cache")) != NOT_DISPATCHED:
+            out.append(f"job {job_name} must pass cache: false for a started run (${{{{ {NOT_DISPATCHED} }}}})")
+        if job.get("permissions") != {"contents": "write"}:
+            out.append(f"job {job_name} permissions must be exactly contents: write")
+    if not called:
+        out.append("no job runs for workflow_dispatch")
+    return out
+
+
+def release_problems(doc: dict) -> list[str]:
+    """Why a job of release.yml may not start a workflow (empty when it may)."""
+    out: list[str] = []
+    for job_name, job in (doc.get("jobs") or {}).items():
+        perms = job.get("permissions", doc.get("permissions"))
+        if perms != "write-all" and (not isinstance(perms, dict) or perms.get("actions") != "write"):
+            continue
+        if perms != {"actions": "write"}:
+            out.append(f"job {job_name} can start workflows, so its permissions must be exactly actions: write")
+        if "uses" in job or any("uses" in step for step in job.get("steps") or []):
+            out.append(f"job {job_name} can start workflows, so it may not use an action, a checkout or a reusable")
+    return out
+
+
 def main(paths: list[str]) -> int:
     bad = 0
     for path in paths:
@@ -169,6 +229,16 @@ def main(paths: list[str]) -> int:
             for why in scheduled_caller_problems(doc, base):
                 print(f"::error file={path}::{why} ({EXCEPTION_NOTE[base]})")
                 bad += 1
+        narrow = []
+        if base == DOCS_SITE and "workflow_dispatch" in triggers(doc):
+            narrow = docs_site_problems(doc)
+            allowed |= {"workflow_dispatch"}
+        elif base == RELEASE and os.path.exists(os.path.join(os.path.dirname(path), "ru-mkdocs-publish.yml")):
+            # Only this repository has that file beside it; release.yml of a caller keeps its own rules.
+            narrow = release_problems(doc)
+        for why in narrow:
+            print(f"::error file={path}::{why} ({EXCEPTION_NOTE[base]})")
+            bad += 1
         checker = {FLOOR_REUSABLE: floor_reusable_problems, VULN_REUSABLE: vuln_reusable_problems}.get(base)
         if checker:
             with open(path, encoding="utf-8") as f:
