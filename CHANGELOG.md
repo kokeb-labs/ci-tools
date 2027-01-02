@@ -15,6 +15,19 @@ that heading.
 
 ## [Unreleased]
 
+### Fixed
+
+- `ru-host-ci` passed with "0 findings" when clang-tidy had analysed nothing: clang-tidy 18 rejects the organisation's
+  `.clang-tidy` (`ExcludeHeaderFilterRegex` needs 19 or newer), and the exit status was ignored. A file that clang-tidy
+  could not analyse now fails the job, in `ru-host-ci` and `ru-cpp-lint`, whatever `fail_on_findings` says: a rejected
+  configuration, no check enabled, a crash, or a compile error in a file whose findings are not reported. `ru-cpp-lint`
+  treats a rejected `.clang-format` the same way.
+
+### Changed
+
+- `ru-host-ci` runs clang-tidy 20.1.0, the pinned build that `ru-cpp-lint` and `ru-misra` use, instead of Ubuntu's
+  clang-tidy 18. A caller whose configuration was rejected until now sees its real findings for the first time.
+
 ## [1.39.1] - 2026-12-31
 
 ### Fixed

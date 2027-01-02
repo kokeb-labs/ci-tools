@@ -83,7 +83,7 @@ on:
       fail_on_findings:
         description: >-
           Fail the job when clang-format or clang-tidy reports a finding. Set false to only report (the count is in
-          the findings output).
+          the findings output). A file that a tool could not check always fails the job.
         type: boolean
         required: false
         default: true
@@ -107,6 +107,15 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: ${{ inputs.files_changed_only && '0' || '1' }}  # the base branch, to list changed files
+
+      # The tools this workflow runs, at the workflow's own commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ fromJSON(toJSON(job)).workflow_repository || 'kokeb-labs/ci-tools' }}
+          ref: ${{ fromJSON(toJSON(job)).workflow_sha || 'v1' }}
+          path: .ru-cpp-lint/ci-tools
+          sparse-checkout: tools/cpp_lint
+          persist-credentials: false
 
       - name: Prepare clang configuration
         env:
@@ -216,59 +225,40 @@ jobs:
           SUMMARY: ${{ inputs.step_summary }}
         run: |
           python3 - <<'PY'
-          import concurrent.futures as cf, os, re, subprocess
+          import concurrent.futures as cf, os, re, subprocess, sys
+          sys.path.insert(0, ".ru-cpp-lint/ci-tools/tools/cpp_lint")
+          import clang_tidy
           tmp = os.environ["RUNNER_TEMP"]
           files = [f for f in open(os.path.join(tmp, "lint-files.txt")).read().split("\n") if f]
           checks = os.environ["TIDY_CHECKS"].strip()
           run_tidy = checks != "-*"
           db = os.environ["DATABASE"]
-          root = os.getcwd()
-          diag = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):(?P<col>\d+): (?P<sev>warning|error): (?P<msg>.*?)(?: \[(?P<check>[^\]]+)\])?$")
-
-          def rel(path):
-              path = os.path.normpath(os.path.join(root, path))
-              return os.path.relpath(path, root) if path.startswith(root + os.sep) else None
+          diag = re.compile(r"^[^:\n]+:(?P<line>\d+):\d+: (?:warning|error): ")
 
           def fmt(f):
               r = subprocess.run(["clang-format", "--style=file", "--dry-run", "-Werror", f], capture_output=True, text=True)
               lines = sorted({int(m.group("line")) for m in map(diag.match, r.stderr.splitlines()) if m})
-              return f, lines
+              # A rejected .clang-format ("Error reading") or a crash: nothing was checked.
+              if r.returncode != 0 and (not lines or "Error reading " in r.stderr):
+                  return f, [], r.stderr.strip() or f"exit status {r.returncode}"
+              return f, lines, ""
 
           # Implementation files included by a header (.ipp, .tpp, .inl) are not translation units: clang-tidy
           # sees them through the sources that include them (HeaderFilterRegex), clang-format checks them here.
           included_only = (".ipp", ".tpp", ".inl")
 
-          def tidy(f):
-              if f.endswith(included_only):
-                  return f, []
-              cmd = ["clang-tidy", "--quiet"]
-              if checks:
-                  cmd.append(f"--checks={checks}")
-              cmd += (["-p", db] if db else []) + [f] + ([] if db else ["--", "-std=c++20"])
-              r = subprocess.run(cmd, capture_output=True, text=True)
-              out = []
-              for line in (r.stdout + r.stderr).splitlines():
-                  m = diag.match(line)
-                  if not m:
-                      continue
-                  path = rel(m.group("file"))
-                  check = m.group("check") or ""
-                  # Compiler warnings echoed as clang-diagnostic-* are the build's business, except hard errors.
-                  if path is None or (check.startswith("clang-diagnostic-") and check != "clang-diagnostic-error"):
-                      continue
-                  out.append((path, int(m.group("line")), m.group("sev"), m.group("msg"), check))
-              return f, out
+          units = [f for f in files if not f.endswith(included_only)] if run_tidy else []
 
-          workers = os.cpu_count() or 2
-          with cf.ThreadPoolExecutor(workers) as ex:
+          with cf.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
               fmt_res = list(ex.map(fmt, files))
-              tidy_res = list(ex.map(tidy, files)) if run_tidy else []
+          tidy_res = clang_tidy.run(units, [f"--checks={checks}"] if checks else [], db)
 
-          fmt_bad = {f: lines for f, lines in fmt_res if lines}
+          fmt_bad = {f: lines for f, lines, _ in fmt_res if lines}
+          fmt_failed = {f: failed for f, _, failed in fmt_res if failed}
           tidy_by_file = {}
-          for _, items in tidy_res:
-              for path, line, sev, msg, check in items:
-                  tidy_by_file.setdefault(path, set()).add((line, sev, msg, check))
+          for result in tidy_res.values():
+              for x in result.findings:
+                  tidy_by_file.setdefault(x.path, set()).add((x.line, x.severity, x.message, x.check))
           annotate = os.environ["ANNOTATE"] == "true"
           if annotate:
               for f, lines in fmt_bad.items():
@@ -289,6 +279,11 @@ jobs:
                       for line, sev, msg, check in sorted(items)[:50]:
                           fh.write(f"- `{f}:{line}` {msg} `{check}`\n")
           print(f"clang-format: {len(fmt_bad)} file(s); clang-tidy: {len(tidy_by_file)} file(s) with findings")
+          # Whatever fail_on_findings says: a file nobody checked is not a clean file.
+          for f, failed in fmt_failed.items():
+              print(f"::error file={f},title=clang-format did not check this file::{failed.splitlines()[0]}")
+          if clang_tidy.report_not_analysed(tidy_res) or fmt_failed:
+              sys.exit(1)
           PY
 
       - name: Fail on findings
