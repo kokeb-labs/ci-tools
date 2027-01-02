@@ -6,22 +6,26 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
+        <meta name="description" content="Reusable GitHub Actions workflows for the Kokeb Labs organisation: C/C++ lint and analysis, host builds, ESP-IDF firmware builds, the documentation platform, link and lint checks, DCO and organisation-standard checks, releases and a single required CI gate.">
       
       
-        <link rel="canonical" href="https://kokeb-labs.github.io/">
+      
+        <link rel="canonical" href="https://kokeb-labs.github.io/ci-tools/latest/">
       
       
+      
+        <link rel="next" href="quickstart/">
       
       
         
       
       
-      <link rel="icon" href="assets/kokeb/favicon.svg">
+      <link rel="icon" href="assets/kokeb/favicon-2.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
     
     
       
-        <title>Kokeb Labs</title>
+        <title>CI Tools</title>
       
     
     
@@ -71,13 +75,14 @@
 
     
   <link rel="stylesheet" href="assets/kokeb/kokeb.css"><link rel="stylesheet" href="assets/kokeb/kb-learn.css">
+  <link rel="stylesheet" href="assets/kokeb/brand-2.css">
 
     
       
     
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/kokeb/inter-latin-wght-normal.woff2">
-  <link rel="stylesheet" media="print" onload="this.media='all'" href="assets/kokeb/fonts.css">
-  <noscript><link rel="stylesheet" href="assets/kokeb/fonts.css"></noscript>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/kokeb/kb-sans-400.woff2">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="assets/kokeb/fonts-2.css">
+  <noscript><link rel="stylesheet" href="assets/kokeb/fonts-2.css"></noscript>
 
     
     <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -89,13 +94,12 @@
   
   
   
-  <meta name="theme-color" content="#0e1726" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1b2140" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0b0b0c">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kokeb Labs">
-  <meta property="og:title" content="Kokeb Labs">
-  
-  <meta property="og:url" content="https://kokeb-labs.github.io/">
+  <meta property="og:title" content="CI Tools">
+  <meta property="og:description" content="Reusable GitHub Actions workflows for the Kokeb Labs organisation: C/C++ lint and analysis, host builds, ESP-IDF firmware builds, the documentation platform, link and lint checks, DCO and organisation-standard checks, releases and a single required CI gate.">
+  <meta property="og:url" content="https://kokeb-labs.github.io/ci-tools/latest/">
   <meta name="twitter:card" content="summary">
 
   </head>
@@ -117,7 +121,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#home" class="md-skip">
+        <a href="#ci-tools" class="md-skip">
           Skip to content
         </a>
       
@@ -126,16 +130,28 @@
       
     </div>
     
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You are reading the documentation of an older version.
+  <a href="https://kokeb-labs.github.io/ci-tools/"><strong>Go to the latest version.</strong></a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".",location),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
     
       
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="." title="Kokeb Labs" class="md-header__button md-logo" aria-label="Kokeb Labs" data-md-component="logo">
+    <a href="." title="CI Tools" class="md-header__button md-logo" aria-label="CI Tools" data-md-component="logo">
       
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false" class="kb-mark">
-    <g transform="translate(1.28 1.28) scale(0.12000)"><path d="M232,66 Q265.29,246.71 446,280 Q265.29,313.29 232,494 Q198.71,313.29 18,280 Q198.71,246.71 232,66 Z" fill="#F4B942"/><path d="M386,38 Q399.69,112.31 474,126 Q399.69,139.69 386,214 Q372.31,139.69 298,126 Q372.31,112.31 386,38 Z" fill="#0E1726" stroke="#0E1726" stroke-width="24" stroke-linejoin="round"/><path d="M386,38 Q399.69,112.31 474,126 Q399.69,139.69 386,214 Q372.31,139.69 298,126 Q372.31,112.31 386,38 Z" fill="#D9773B"/></g>
-  </svg>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="8 28 476 476" aria-hidden="true" focusable="false" class="kb-mark"><path d="M232,66 Q265.29,246.71 446,280 Q265.29,313.29 232,494 Q198.71,313.29 18,280 Q198.71,246.71 232,66 Z" fill="#E8B84A"/><path d="M386,38 Q399.69,112.31 474,126 Q399.69,139.69 386,214 Q372.31,139.69 298,126 Q372.31,112.31 386,38 Z" fill="#F0CB6E"/></svg>
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -149,7 +165,7 @@
           <a class="kb-org" href="https://kokeb-labs.github.io/" title="All Kokeb Labs documentation">Kokeb Labs</a>
           <span class="kb-org__sep" aria-hidden="true">/</span>
           <span class="md-ellipsis">
-            Kokeb Labs
+            CI Tools
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -205,13 +221,13 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/kokeb-labs/kokeb-labs.github.io" title="Go to repository" class="md-source">
+        <a href="https://github.com/kokeb-labs/ci-tools" title="Go to repository" class="md-source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
   </div>
   <div class="md-source__repository">
-    kokeb-labs/kokeb-labs.github.io
+    kokeb-labs/ci-tools
   </div>
 </a>
       </div>
@@ -251,6 +267,160 @@
   
 
       
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="quickstart/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="workflows/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Workflows
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="ru-build/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  ESP-IDF
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="dco/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Organisation checks
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="tool-validation/plan/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tool validation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="docs-platform/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Docs platform
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="self-ci/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -262,7 +432,9 @@
           
             
               
-              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden>
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
                     
@@ -273,24 +445,22 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="." title="Kokeb Labs" class="md-nav__button md-logo" aria-label="Kokeb Labs" data-md-component="logo">
+    <a href="." title="CI Tools" class="md-nav__button md-logo" aria-label="CI Tools" data-md-component="logo">
       
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false" class="kb-mark">
-    <g transform="translate(1.28 1.28) scale(0.12000)"><path d="M232,66 Q265.29,246.71 446,280 Q265.29,313.29 232,494 Q198.71,313.29 18,280 Q198.71,246.71 232,66 Z" fill="#F4B942"/><path d="M386,38 Q399.69,112.31 474,126 Q399.69,139.69 386,214 Q372.31,139.69 298,126 Q372.31,112.31 386,38 Z" fill="#0E1726" stroke="#0E1726" stroke-width="24" stroke-linejoin="round"/><path d="M386,38 Q399.69,112.31 474,126 Q399.69,139.69 386,214 Q372.31,139.69 298,126 Q372.31,112.31 386,38 Z" fill="#D9773B"/></g>
-  </svg>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="8 28 476 476" aria-hidden="true" focusable="false" class="kb-mark"><path d="M232,66 Q265.29,246.71 446,280 Q265.29,313.29 232,494 Q198.71,313.29 18,280 Q198.71,246.71 232,66 Z" fill="#E8B84A"/><path d="M386,38 Q399.69,112.31 474,126 Q399.69,139.69 386,214 Q372.31,139.69 298,126 Q372.31,112.31 386,38 Z" fill="#F0CB6E"/></svg>
 
     </a>
-    Kokeb Labs
+    CI Tools
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/kokeb-labs/kokeb-labs.github.io" title="Go to repository" class="md-source">
+      <a href="https://github.com/kokeb-labs/ci-tools" title="Go to repository" class="md-source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
   </div>
   <div class="md-source__repository">
-    kokeb-labs/kokeb-labs.github.io
+    kokeb-labs/ci-tools
   </div>
 </a>
     </div>
@@ -313,6 +483,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="." class="md-nav__link md-nav__link--active">
         
   
@@ -330,6 +518,536 @@
 
       </a>
       
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflows
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="quickstart/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="workflows/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="ru-build/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ESP-IDF
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="dco/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organisation checks
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="tool-validation/plan/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tool validation
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="docs-platform/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docs platform
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="self-ci/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
     </li>
   
 
@@ -342,7 +1060,9 @@
             
             
               
-              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
                     
@@ -353,6 +1073,36 @@
   
     
   
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflows
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
   
 </nav>
                   </div>
@@ -366,10 +1116,12 @@
               <article class="md-content__inner md-typeset">
                 
                   
+  
+
 
 
   
-    <a href="https://github.com/kokeb-labs/kokeb-labs.github.io/edit/main/docs/index.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/kokeb-labs/ci-tools/edit/main/docs/index.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
     </a>
@@ -377,8 +1129,230 @@
   
 
 
-<h1 id="home">Home<a class="headerlink" href="#home" title="Permanent link">&para;</a></h1>
-<p>The organisation site, served from the root.</p>
+<div class="kb-hero">
+<p><span class="kb-kicker">Kokeb Labs CI and documentation platform</span></p>
+<h1 id="ci-tools">CI Tools<a class="headerlink" href="#ci-tools" title="Permanent link">&para;</a></h1>
+<p>Reusable GitHub Actions workflows that every Kokeb Labs repository calls: C/C++ lint and analysis, host builds and
+tests, ESP-IDF firmware builds, the documentation platform, link and lint checks, the DCO sign-off and
+organisation-standard checks, releases, and one required CI gate. Callers pin <code>@v1</code> and get fixes without
+breaking changes.</p>
+<p><a class="md-button md-button--primary" href="quickstart/">Quickstart</a>
+<a class="md-button" href="workflows/">Workflow catalogue</a>
+<a class="md-button" href="https://github.com/kokeb-labs/ci-tools">Source on GitHub</a></p>
+</div>
+<p>A repository keeps a few short caller workflows; the jobs, the pinned tools and the checks live here. Every
+third-party action is pinned to a commit SHA, so <code>@v1</code> pins everything a caller runs.</p>
+<h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>One required check.</strong> <a href="ru-ci-gate/"><code>ru-ci-gate</code></a> turns every job of a workflow into <code>CI gate / gate</code>.</li>
+<li><strong>C++ checks that agree with the compiler.</strong> <a href="ru-host-ci/"><code>ru-host-ci</code></a> builds, runs ctest, then
+  clang-tidy 20 and cppcheck over the same compile database.</li>
+<li><strong>The documentation platform.</strong> <a href="ru-mkdocs-publish/"><code>ru-mkdocs-publish</code></a> builds a site with the shared theme
+  in <a href="https://github.com/kokeb-labs/ci-tools/tree/main/packages/kokeb-mkdocs-theme"><code>packages/kokeb-mkdocs-theme</code></a>,
+  checks it, audits it and publishes it, versioned or not (<a href="docs-platform/">platform guide</a>).</li>
+<li><strong>ESP-IDF firmware.</strong> <a href="ru-build/"><code>ru-build</code></a> builds every app of <code>app_config.yml</code> across ESP-IDF versions
+  and build types with a size report; <a href="ru-release-firmware/"><code>ru-release-firmware</code></a> ships the
+  tested firmware (<a href="esp-idf-quickstart/">ESP-IDF quickstart</a>).</li>
+<li><strong>Organisation checks.</strong> <a href="dco/"><code>dco</code></a> fails a pull request with an unsigned commit;
+  <a href="org-standard-check/"><code>org-standard-check</code></a> checks the required root files and the MIT licence.</li>
+<li><strong>Releases without breaking callers.</strong> Semver tags, a moving <code>v1</code>, a release for each changelog version a pull
+  request adds, and a check that stops a breaking change from landing without a major (<a href="VERSIONING/">Versioning</a>).</li>
+<li><strong>A permissions contract.</strong> Each workflow asks for the least it needs, per job, and the self-CI holds it to
+  the <a href="permissions/">documented table</a>.</li>
+</ul>
+<h2 id="workflows">Workflows<a class="headerlink" href="#workflows" title="Permanent link">&para;</a></h2>
+<!-- generated: workflow-catalogue -->
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Purpose</th>
+<th>Permissions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="dco/"><code>dco.yml</code></a></td>
+<td>Fail a pull request when any of its commits lacks a <code>Signed-off-by:</code> line that matches the commit's author.</td>
+<td><code>contents: read</code>, <code>pull-requests: read</code></td>
+</tr>
+<tr>
+<td><a href="org-standard-check/"><code>org-standard-check.yml</code></a></td>
+<td>Check that a repository has the root files every Kokeb Labs repository must carry, and that its licence is MIT.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-attest-release/"><code>ru-attest-release.yml</code></a></td>
+<td>Sign build provenance for every file of a published release.</td>
+<td><code>attestations: write</code>, <code>contents: read</code>, <code>id-token: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-build/"><code>ru-build.yml</code></a></td>
+<td>Build every ESP32 example app of a repository across ESP-IDF versions and build types, upload the firmware and report its size on pull requests.</td>
+<td><code>contents: read</code>, <code>pull-requests: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-catalog/"><code>ru-catalog.yml</code></a></td>
+<td>Generate the compatibility catalogue of a revision from its pinned drivers, check it against the committed one, and publish it with the revision's SBOMs and a known-vulnerability scan.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-ci-gate/"><code>ru-ci-gate.yml</code></a></td>
+<td>One required status check per repository: it passes only when every other CI job passed.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-cmake-matrix/"><code>ru-cmake-matrix.yml</code></a></td>
+<td>Configure, build and test a CMake project in many configurations at once: MCU x RTOS x preset, on the host, for Arm cores and with ESP-IDF, with a bounded number of jobs.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-cpp-analysis/"><code>ru-cpp-analysis.yml</code></a></td>
+<td>Run cppcheck over source folders, without a build, and keep the report as an artifact.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-cpp-lint/"><code>ru-cpp-lint.yml</code></a></td>
+<td>Check C and C++ formatting with clang-format and lint with clang-tidy, with results as annotations on the pull request.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-cross-build/"><code>ru-cross-build.yml</code></a></td>
+<td>Compile a CMake target for microcontroller cores with the GNU Arm Embedded toolchain, so code that claims to run on any MCU is shown to compile for one on every pull request.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-docs-linkcheck/"><code>ru-docs-linkcheck.yml</code></a></td>
+<td>Check every link in a repository's Markdown, external ones included, with lychee.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-docs-publish/"><code>ru-docs-publish.yml</code></a></td>
+<td>Build a Jekyll site with Doxygen and publish it to <code>gh-pages</code> in version folders: the documentation pipeline that <a href="ru-mkdocs-publish/"><code>ru-mkdocs-publish</code></a> replaces.</td>
+<td><code>contents: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-floor-compilers/"><code>ru-floor-compilers.yml</code></a></td>
+<td>Build and test a CMake project with the oldest compilers it promises to support (GCC 10 and Clang 13 by default), each in a container pinned by digest.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-handbook-check/"><code>ru-handbook-check.yml</code></a></td>
+<td>Check a repository against the <a href="https://kokeb-labs.github.io/handbook/">Kokeb Labs handbook</a> rules that a script can decide, and report every finding by rule ID.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-host-ci/"><code>ru-host-ci.yml</code></a></td>
+<td>Build, test and analyse a CMake project on the host, with clang-tidy 20 and cppcheck over the compiler's own compile database.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-host-quality/"><code>ru-host-quality.yml</code></a></td>
+<td>Complexity, coverage and sanitizer gates for a CMake C/C++ project, with the limits the Kokeb Labs handbook sets for each assurance level (ADR-0020).</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-layering/"><code>ru-layering.yml</code></a></td>
+<td>Prove on every pull request that dependencies point down only and that SDK and RTOS code stays in its boundary files.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-markdown-lint/"><code>ru-markdown-lint.yml</code></a></td>
+<td>Lint Markdown with markdownlint-cli2 against the repository's own rules.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-misra/"><code>ru-misra.yml</code></a></td>
+<td>Check C++ code against MISRA C++:2023 with the validated open-source toolchain, and get a per-guideline report.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-mkdocs-publish/"><code>ru-mkdocs-publish.yml</code></a></td>
+<td>Build, check, audit and publish a Kokeb Labs documentation site with the shared theme, versioned or not.</td>
+<td><code>contents: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-mutation/"><code>ru-mutation.yml</code></a></td>
+<td>Find the guards no test checks: change the code one edit at a time and require the tests to fail on every change.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-pin-hygiene/"><code>ru-pin-hygiene.yml</code></a></td>
+<td>Prove that every pinned submodule is a release that passed its own CI, so a repository can trust its pins instead of re-running their checks.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-release-firmware/"><code>ru-release-firmware.yml</code></a></td>
+<td>Create a GitHub Release for a tag and attach the firmware that <code>ru-build</code> built and tested for the same commit, in public and private repositories.</td>
+<td><code>actions: read</code>, <code>contents: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-release-with-artifacts/"><code>ru-release-with-artifacts.yml</code></a></td>
+<td>Deprecated: use <a href="ru-release-firmware/"><code>ru-release-firmware</code></a>, which also works in private repositories. This one creates a GitHub Release for a tag with the firmware that <code>ru-build</code> built for the same commit.</td>
+<td><code>contents: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-release/"><code>ru-release.yml</code></a></td>
+<td>Create a GitHub Release with generated notes for a tag.</td>
+<td><code>contents: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-repo-checks/"><code>ru-repo-checks.yml</code></a></td>
+<td>The small checks of a repository (sign-off, organisation standard, Markdown and YAML lint, handbook rules, template drift and cppcheck) as steps of one job, with the same scripts and failure rules as their single workflows.</td>
+<td><code>contents: read</code>, <code>pull-requests: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-template-drift/"><code>ru-template-drift.yml</code></a></td>
+<td>Find the files a driver or library has let drift from <a href="https://github.com/kokeb-labs/driver-template">driver-template</a>.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-traceability/"><code>ru-traceability.yml</code></a></td>
+<td>Trace every requirement of a component to the host tests that verify it, and read each test's result from the CI run.</td>
+<td><code>contents: read</code></td>
+</tr>
+<tr>
+<td><a href="ru-vulnerabilities/"><code>ru-vulnerabilities.yml</code></a></td>
+<td>Learn every week whether the third-party C and C++ source a repository pins has a known vulnerability.</td>
+<td><code>contents: read</code>, <code>issues: write</code></td>
+</tr>
+<tr>
+<td><a href="ru-yaml-lint/"><code>ru-yaml-lint.yml</code></a></td>
+<td>Lint YAML files with yamllint against the repository's own rules.</td>
+<td><code>contents: read</code></td>
+</tr>
+</tbody>
+</table>
+<!-- /generated -->
+
+<div class="grid cards">
+<ul>
+<li>
+<p><strong><a href="quickstart/">Quickstart</a></strong></p>
+<p>The smallest CI for a repository: one workflow, the gate, pinned to <code>@v1</code>.</p>
+</li>
+<li>
+<p><strong><a href="VERSIONING/">Versioning</a></strong></p>
+<p>Tags, the moving major, what counts as breaking, releases from the changelog.</p>
+</li>
+<li>
+<p><strong><a href="permissions/">Permissions contract</a></strong></p>
+<p>What each workflow needs from its caller, and why a missing grant fails before any job runs.</p>
+</li>
+<li>
+<p><strong><a href="docs-platform/">Docs platform</a></strong></p>
+<p>The theme package, the publish workflow, the migration tool and the style guide.</p>
+</li>
+<li>
+<p><strong><a href="workflows/">Workflow catalogue</a></strong></p>
+<p>One page per workflow: what it does, jobs, permissions, inputs and failure modes.</p>
+</li>
+<li>
+<p><strong><a href="self-ci/">How this repository tests itself</a></strong></p>
+<p>Self-CI, contract checks and the fixtures every change runs against.</p>
+</li>
+</ul>
+</div>
 
 
 
@@ -386,8 +1360,13 @@
 
 
 
+  
+  
 
 
+
+
+  
 
 
 
@@ -412,6 +1391,30 @@
         <footer class="md-footer">
   
     
+      
+        
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+        
+          
+          <a href="quickstart/" class="md-footer__link md-footer__link--next" aria-label="Next: Quickstart">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Quickstart
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
   
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
@@ -421,9 +1424,9 @@
     <a href="https://kokeb-labs.github.io/">Kokeb Labs docs</a>
     <a href="https://github.com/kokeb-labs">GitHub organisation</a>
     
-      <a href="https://github.com/kokeb-labs/kokeb-labs.github.io">Source</a>
-      <a href="https://github.com/kokeb-labs/kokeb-labs.github.io/issues">Report an issue</a>
-      <a href="https://github.com/kokeb-labs/kokeb-labs.github.io/blob/main/LICENSE">License</a>
+      <a href="https://github.com/kokeb-labs/ci-tools">Source</a>
+      <a href="https://github.com/kokeb-labs/ci-tools/issues">Report an issue</a>
+      <a href="https://github.com/kokeb-labs/ci-tools/blob/main/LICENSE">License</a>
     
   </nav>
   
@@ -457,7 +1460,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "navigation.tracking", "navigation.instant", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.action.edit", "content.tabs.link", "toc.follow"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "navigation.tracking", "navigation.instant", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.action.edit", "content.tabs.link", "toc.follow"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
   
