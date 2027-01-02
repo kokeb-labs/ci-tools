@@ -1,0 +1,3 @@
+# The clang-format and clang-tidy that ru-cpp-lint and ru-host-ci install, for test_clang_tidy.py.
+clang-format==20.1.8 --hash=sha256:7c6bcb7e01ba4f05a4c980fda147b330f7e4833c2aea8c92a0c2df9573ae7afe
+clang-tidy==20.1.0 --hash=sha256:e205541e350044ffe0b0d1fcaf62b9953890f8ecba31458bbcdcfe73040e58b6

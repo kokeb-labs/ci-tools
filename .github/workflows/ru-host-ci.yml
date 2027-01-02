@@ -1,6 +1,6 @@
 ---
 # Host (native) CI for a CMake project: configure, build, test, then run
-# clang-tidy 18 and cppcheck over the same compilation database, so both
+# clang-tidy 20 and cppcheck over the same compilation database, so both
 # analysers see the include paths and defines the compiler sees and agree on
 # which files are analysed.
 name: 🖥️ [RU] Host CMake CI
@@ -64,7 +64,7 @@ on:
         required: false
         default: "(^|/)(third_party|external|vendor|_deps)/"
       run_clang_tidy:
-        description: "Run clang-tidy 18 on the selected files"
+        description: "Run clang-tidy 20 on the selected files"
         type: boolean
         required: false
         default: true
@@ -89,7 +89,7 @@ on:
         required: false
         default: "warning,performance,portability"
       fail_on_findings:
-        description: "Fail the job when clang-tidy or cppcheck report findings"
+        description: "Fail the job when clang-tidy or cppcheck report findings. A file clang-tidy could not analyse always fails it"
         type: boolean
         required: false
         default: true
@@ -104,7 +104,7 @@ on:
         required: false
         default: "false"
       runs_on:
-        description: "Runner label (Ubuntu 24.04 or newer, for clang-tidy-18 from apt)"
+        description: "Runner label (Ubuntu 24.04 or newer, x86-64 or Arm)"
         type: string
         required: false
         default: "ubuntu-24.04"
@@ -151,7 +151,7 @@ jobs:
         run: |
           set -euo pipefail
           pkgs=(cmake ninja-build g++ python3)
-          if [ "$RUN_TIDY" = "true" ]; then pkgs+=(clang-tidy-18); fi
+          if [ "$RUN_TIDY" = "true" ]; then pkgs+=(python3-venv); fi
           if [ "$RUN_CPPCHECK" = "true" ]; then pkgs+=(cppcheck); fi
           read -r -a extra <<< "$EXTRA_PACKAGES"
           pkgs+=("${extra[@]}")
@@ -167,9 +167,33 @@ jobs:
             sleep $((attempt * 15))
           done
           cmake --version | head -1
-          if [ "$RUN_TIDY" = "true" ]; then clang-tidy-18 --version | grep -m1 -i version; fi
           if [ "$RUN_CPPCHECK" = "true" ]; then cppcheck --version; fi
           mkdir -p "$REPORT_DIR"
+
+      # The tools this workflow runs, at the workflow's own commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: ${{ inputs.run_clang_tidy }}
+        with:
+          repository: ${{ fromJSON(toJSON(job)).workflow_repository || 'kokeb-labs/ci-tools' }}
+          ref: ${{ fromJSON(toJSON(job)).workflow_sha || 'v1' }}
+          path: .ru-host-ci/ci-tools
+          sparse-checkout: tools/cpp_lint
+          persist-credentials: false
+
+      # The clang-tidy of ru-cpp-lint and ru-misra (LLVM's build on PyPI): the organisation's .clang-tidy needs 19 or newer.
+      - name: Install clang-tidy 20 (pinned, hash-checked)
+        if: ${{ inputs.run_clang_tidy }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/clang-tidy.txt" <<'REQ'
+          clang-tidy==20.1.0 \
+            --hash=sha256:e205541e350044ffe0b0d1fcaf62b9953890f8ecba31458bbcdcfe73040e58b6 \
+            --hash=sha256:14125fd35b2d324da33c884ab8b5a1d9d70a5a2e76f071ca14783d325a992917
+          REQ
+          python3 -m venv "$RUNNER_TEMP/clang-tidy"
+          "$RUNNER_TEMP/clang-tidy/bin/pip" install --disable-pip-version-check --require-hashes --no-deps -r "$RUNNER_TEMP/clang-tidy.txt"
+          echo "$RUNNER_TEMP/clang-tidy/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/clang-tidy/bin/clang-tidy" --version | grep -m1 -i version
 
       - name: Configure (compile_commands.json exported)
         id: configure
@@ -249,7 +273,8 @@ jobs:
               sys.exit(1)
           PY
 
-      - name: clang-tidy 18
+      # Counts the findings; fails when a file was not analysed (tools/cpp_lint/clang_tidy.py says when).
+      - name: clang-tidy 20
         id: tidy
         if: ${{ always() && inputs.run_clang_tidy && steps.select.outcome == 'success' }}
         env:
@@ -257,8 +282,8 @@ jobs:
           EXCLUDE_PATHS: ${{ inputs.exclude_paths }}
         run: |
           set -euo pipefail
-          mapfile -t FILES < "$REPORT_DIR/analysed-files.txt"
-          args=(-p "$BUILD_DIR" --quiet)
+          args=(-p "$BUILD_DIR" --files "$REPORT_DIR/analysed-files.txt" --report "$REPORT_DIR/clang-tidy-report.txt"
+                "--exclude=$EXCLUDE_PATHS")
           if [ -n "$TIDY_CONFIG" ]; then
             if [ ! -f "$TIDY_CONFIG" ]; then
               echo "::error::clang_tidy_config '$TIDY_CONFIG' does not exist"
@@ -266,44 +291,7 @@ jobs:
             fi
             args+=("--config-file=$TIDY_CONFIG")
           fi
-          echo "clang-tidy-18 on ${#FILES[@]} translation unit(s)"
-          # One log per file (parallel runs must not interleave lines), then one
-          # report. clang-tidy exits 0 even when it prints warnings, so the
-          # findings are counted from the report below.
-          LOG_DIR="$RUNNER_TEMP/clang-tidy-logs"
-          mkdir -p "$LOG_DIR"
-          # shellcheck disable=SC2016  # expanded by the inner bash
-          printf '%s\n' "${FILES[@]}" | xargs -r -P "$(nproc)" -I{} bash -c \
-            'dir="$1"; f="$2"; shift 2; clang-tidy-18 "$@" "$f" > "$dir/$(printf %s "$f" | tr / _).log" 2>&1 || true' \
-            _ "$LOG_DIR" {} "${args[@]}"
-          cat "$LOG_DIR"/*.log > "$REPORT_DIR/clang-tidy-report.txt" 2>/dev/null || true
-          python3 - <<'PY'
-          import os, re
-          report = os.path.join(os.environ["REPORT_DIR"], "clang-tidy-report.txt")
-          root = os.environ["GITHUB_WORKSPACE"]
-          exclude = os.environ.get("EXCLUDE_PATHS") or ""
-          exclude = re.compile(exclude) if exclude else None
-          diag = re.compile(r"^(?P<file>[^:\s][^:]*):(?P<line>\d+):(?P<col>\d+): (?P<sev>warning|error): (?P<msg>.*) \[(?P<check>[A-Za-z0-9_.,-]+)\]$")
-          hits = set()
-          for line in open(report, errors="replace"):
-              m = diag.match(line.rstrip("\n"))
-              if not m:
-                  continue
-              check = m["check"]
-              # Compiler warnings echoed by clang-tidy are not tidy findings; compile errors are.
-              if check.startswith("clang-diagnostic-") and check != "clang-diagnostic-error":
-                  continue
-              rel = os.path.relpath(m["file"], root) if os.path.isabs(m["file"]) else m["file"]
-              if exclude and exclude.search(rel.replace(os.sep, "/")):
-                  continue
-              hits.add((rel, int(m["line"]), int(m["col"]), m["sev"], m["msg"], check))
-          for rel, ln, col, sev, msg, check in sorted(hits):
-              level = "error" if sev == "error" else "warning"
-              print(f"::{level} file={rel},line={ln},col={col},title=clang-tidy {check}::{msg}")
-          print(f"[clang-tidy] {len(hits)} finding(s), full output in the report artifact")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
-              fh.write(f"findings={len(hits)}\n")
-          PY
+          python3 .ru-host-ci/ci-tools/tools/cpp_lint/clang_tidy.py "${args[@]}"
 
       - name: cppcheck
         id: cppcheck

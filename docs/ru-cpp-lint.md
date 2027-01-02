@@ -23,6 +23,8 @@ clang-tidy guesses and cannot find the project's own headers. Every finding fail
    annotation on its line; the run summary has a table and the clang-tidy findings. Compiler warnings that
    clang-tidy echoes as `clang-diagnostic-*` are left to the build, except hard errors.
 7. Fails when any file has a finding (`fail_on_findings`, default true). `findings` is the number of such files.
+   A file that a tool could not check (a rejected `.clang-tidy` or `.clang-format`, no check enabled, a crash) fails
+   the job whatever `fail_on_findings` says.
 
 `thread_comments` and `lines_changed_only` are still accepted but ignored: whole files are always checked.
 
@@ -45,7 +47,7 @@ jobs:
 <!-- generated: jobs-ru-cpp-lint -->
 | Job | Permissions | Steps |
 | --- | --- | --- |
-| `lint` | `contents: read` | `actions/checkout`; Prepare clang configuration; Install clang-format and clang-tidy (pinned, hash-checked); Select files; Configure for clang-tidy (compile_commands.json); clang-format and clang-tidy; Fail on findings |
+| `lint` | `contents: read` | `actions/checkout`; `actions/checkout`; Prepare clang configuration; Install clang-format and clang-tidy (pinned, hash-checked); Select files; Configure for clang-tidy (compile_commands.json); clang-format and clang-tidy; Fail on findings |
 <!-- /generated -->
 
 The job needs only `contents: read`: annotations come from the log, and nothing is posted to the pull request.
@@ -69,7 +71,7 @@ The job needs only `contents: read`: annotations come from the log, and nothing 
 | `thread_comments` | boolean | `false` | Deprecated, ignored: findings are reported as annotations and in the run summary. Kept so existing callers do not break. |
 | `cmake_args` | string | empty | Arguments for a CMake configure that exports compile_commands.json for clang-tidy (for example "-DMYCHIP_BUILD_TESTS=ON"). Without a compile database clang-tidy cannot see the project's include paths and reports "file not found" for its own headers. Empty: no configure, no database. |
 | `cmake_source_dir` | string | `.` | Directory with the top-level CMakeLists.txt for the cmake_args configure |
-| `fail_on_findings` | boolean | `true` | Fail the job when clang-format or clang-tidy reports a finding. Set false to only report (the count is in the findings output). |
+| `fail_on_findings` | boolean | `true` | Fail the job when clang-format or clang-tidy reports a finding. Set false to only report (the count is in the findings output). A file that a tool could not check always fails the job. |
 <!-- /generated -->
 
 ## When it fails

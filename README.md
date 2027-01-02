@@ -43,7 +43,7 @@ moving ref. Pinning a caller to `@v1` therefore pins everything it runs.
 | Workflow | Purpose |
 | --- | --- |
 | [`ru-ci-gate.yml`](.github/workflows/ru-ci-gate.yml) | One required check that passes only if every job passed ([guide](docs/ru-ci-gate.md)) |
-| [`ru-host-ci.yml`](.github/workflows/ru-host-ci.yml) | CMake configure/build/ctest, then clang-tidy 18 and cppcheck on the compile database ([guide](docs/ru-host-ci.md)) |
+| [`ru-host-ci.yml`](.github/workflows/ru-host-ci.yml) | CMake configure/build/ctest, then clang-tidy 20 and cppcheck on the compile database ([guide](docs/ru-host-ci.md)) |
 | [`ru-host-quality.yml`](.github/workflows/ru-host-quality.yml) | Complexity (lizard), coverage with MC/DC (GCC 14, gcovr) and ASan/UBSan, gated by assurance level ([guide](docs/ru-host-quality.md)) |
 | [`ru-traceability.yml`](.github/workflows/ru-traceability.yml) | Traces the requirements of a component to its code and host tests, and reads each linked test's result from the CI test run ([guide](docs/ru-traceability.md)) |
 | [`ru-cross-build.yml`](.github/workflows/ru-cross-build.yml) | Builds a CMake target for Cortex-M cores with arm-none-eabi-gcc and reports object sizes ([guide](docs/ru-cross-build.md)) |
@@ -276,15 +276,15 @@ jobs:
 | `ctest_args` | string | no | `""` | Extra arguments for ctest (space separated) |
 | `tidy_paths` | string | no | `""` | Python regular expression matched (re.search) against each translation unit's path relative to the repository root. Only matching files are given to clang-tidy and cppcheck. Empty: every file in the database. |
 | `exclude_paths` | string | no | `(^\|/)(third_party\|external\|vendor\|_deps)/` | Python regular expression; translation units whose relative path matches are never analysed, and findings in matching files are not counted. The build directory is always excluded. |
-| `run_clang_tidy` | boolean | no | `true` | Run clang-tidy 18 on the selected files |
+| `run_clang_tidy` | boolean | no | `true` | Run clang-tidy 20 on the selected files |
 | `clang_tidy_config` | string | no | `""` | Path to a .clang-tidy file. Empty: clang-tidy's normal lookup from each source file |
 | `run_cppcheck` | boolean | no | `true` | Run cppcheck on the selected files |
 | `cppcheck_suppressions` | string | no | `""` | Path to a cppcheck --suppressions-list file (optional) |
 | `cppcheck_enable` | string | no | `warning,performance,portability` | cppcheck --enable value |
-| `fail_on_findings` | boolean | no | `true` | Fail the job when clang-tidy or cppcheck report findings |
+| `fail_on_findings` | boolean | no | `true` | Fail the job when clang-tidy or cppcheck report findings. A file clang-tidy could not analyse always fails it |
 | `apt_packages` | string | no | `""` | Extra apt packages to install before configuring (space separated) |
 | `submodules` | string | no | `false` | actions/checkout submodules value: false, true or recursive |
-| `runs_on` | string | no | `ubuntu-24.04` | Runner label (Ubuntu 24.04 or newer, for clang-tidy-18 from apt) |
+| `runs_on` | string | no | `ubuntu-24.04` | Runner label (Ubuntu 24.04 or newer, x86-64 or Arm) |
 | `artifact_name` | string | no | `host-ci-reports` | Name of the uploaded report artifact |
 <!-- inputs:ru-host-ci.yml:end -->
 
@@ -319,7 +319,7 @@ jobs:
 | `thread_comments` | boolean | no | `false` | Deprecated, ignored: findings are reported as annotations and in the run summary. Kept so existing callers do not break. |
 | `cmake_args` | string | no | `""` | Arguments for a CMake configure that exports compile_commands.json for clang-tidy (for example "-DMYCHIP_BUILD_TESTS=ON"). Without a compile database clang-tidy cannot see the project's include paths and reports "file not found" for its own headers. Empty: no configure, no database. |
 | `cmake_source_dir` | string | no | `.` | Directory with the top-level CMakeLists.txt for the cmake_args configure |
-| `fail_on_findings` | boolean | no | `true` | Fail the job when clang-format or clang-tidy reports a finding. Set false to only report (the count is in the findings output). |
+| `fail_on_findings` | boolean | no | `true` | Fail the job when clang-format or clang-tidy reports a finding. Set false to only report (the count is in the findings output). A file that a tool could not check always fails the job. |
 <!-- inputs:ru-cpp-lint.yml:end -->
 
 ### ru-cpp-analysis

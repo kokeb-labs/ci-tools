@@ -161,6 +161,11 @@ jobs:
       - name: Unit tests for ru-vulnerabilities' scanner (scratch repositories, a fake OSV)
         run: python tools/vulnerabilities/test_vendored.py
 
+      - name: Unit tests for the clang-tidy step of ru-host-ci and ru-cpp-lint (a file not analysed fails the job)
+        run: |
+          python -m pip install --quiet --require-hashes --no-deps -r tools/cpp_lint/requirements-test.txt
+          python tools/cpp_lint/test_clang_tidy.py
+
       - name: Unit tests for the language standard checker, and the registry is coherent
         run: |
           python tools/standards/test_standards.py

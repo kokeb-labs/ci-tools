@@ -26,7 +26,7 @@ third-party action is pinned to a commit SHA, so `@v1` pins everything a caller 
 
 - **One required check.** [`ru-ci-gate`](ru-ci-gate.md) turns every job of a workflow into `CI gate / gate`.
 - **C++ checks that agree with the compiler.** [`ru-host-ci`](ru-host-ci.md) builds, runs ctest, then
-  clang-tidy 18 and cppcheck over the same compile database.
+  clang-tidy 20 and cppcheck over the same compile database.
 - **The documentation platform.** [`ru-mkdocs-publish`](ru-mkdocs-publish.md) builds a site with the shared theme
   in [`packages/kokeb-mkdocs-theme`](https://github.com/kokeb-labs/ci-tools/tree/main/packages/kokeb-mkdocs-theme),
   checks it, audits it and publishes it, versioned or not ([platform guide](docs-platform.md)).
@@ -59,7 +59,7 @@ third-party action is pinned to a commit SHA, so `@v1` pins everything a caller 
 | [`ru-docs-publish.yml`](ru-docs-publish.md) | Build a Jekyll site with Doxygen and publish it to `gh-pages` in version folders: the documentation pipeline that [`ru-mkdocs-publish`](ru-mkdocs-publish.md) replaces. | `contents: write` |
 | [`ru-floor-compilers.yml`](ru-floor-compilers.md) | Build and test a CMake project with the oldest compilers it promises to support (GCC 10 and Clang 13 by default), each in a container pinned by digest. | `contents: read` |
 | [`ru-handbook-check.yml`](ru-handbook-check.md) | Check a repository against the [Kokeb Labs handbook](https://kokeb-labs.github.io/handbook/) rules that a script can decide, and report every finding by rule ID. | `contents: read` |
-| [`ru-host-ci.yml`](ru-host-ci.md) | Build, test and analyse a CMake project on the host, with clang-tidy 18 and cppcheck over the compiler's own compile database. | `contents: read` |
+| [`ru-host-ci.yml`](ru-host-ci.md) | Build, test and analyse a CMake project on the host, with clang-tidy 20 and cppcheck over the compiler's own compile database. | `contents: read` |
 | [`ru-host-quality.yml`](ru-host-quality.md) | Complexity, coverage and sanitizer gates for a CMake C/C++ project, with the limits the Kokeb Labs handbook sets for each assurance level (ADR-0020). | `contents: read` |
 | [`ru-layering.yml`](ru-layering.md) | Prove on every pull request that dependencies point down only and that SDK and RTOS code stays in its boundary files. | `contents: read` |
 | [`ru-markdown-lint.yml`](ru-markdown-lint.md) | Lint Markdown with markdownlint-cli2 against the repository's own rules. | `contents: read` |
