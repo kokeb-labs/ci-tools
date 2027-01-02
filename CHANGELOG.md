@@ -15,6 +15,8 @@ that heading.
 
 ## [Unreleased]
 
+## [1.40.0] - 2027-01-01
+
 ### Fixed
 
 - `ru-host-ci` passed with "0 findings" when clang-tidy had analysed nothing: clang-tidy 18 rejects the organisation's
