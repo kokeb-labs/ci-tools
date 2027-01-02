@@ -53,6 +53,9 @@ DOCS_SITE = "ci-docs-publish.yml"
 DOCS_REUSABLE = "./.github/workflows/ru-mkdocs-publish.yml"
 NOT_DISPATCHED = "github.event_name != 'workflow_dispatch'"
 RELEASE = "release.yml"
+COMPAT = "daily-driver-compat.yml"
+COMPAT_SIGNER = "sign"
+COMPAT_SIGN_PERMISSIONS = {"contents": "read", "id-token": "write", "attestations": "write"}
 # caller file name -> (reusable it may call, top-level permissions it may have, permissions of the called job,
 #                      whether a tag such as @v1 may pin a remote reusable)
 SCHEDULED_CALLERS = {
@@ -66,6 +69,7 @@ EXCEPTION_NOTE = {
     VULN_REUSABLE: "docs/triggers.md, the vulnerability-scan exception",
     DOCS_SITE: "docs/triggers.md, the documentation-site exception",
     RELEASE: "docs/triggers.md, the documentation-site exception",
+    COMPAT: "docs/triggers.md, the driver-compatibility exception",
 }
 
 
@@ -217,6 +221,37 @@ def release_problems(doc: dict) -> list[str]:
     return out
 
 
+def compat_problems(text: str, doc: dict) -> list[str]:
+    """Why daily-driver-compat.yml may not run from a schedule (empty when it may)."""
+    out: list[str] = []
+    if doc.get("permissions") != {}:
+        out.append("top-level permissions must be {}")
+    for job_name, job in (doc.get("jobs") or {}).items():
+        perms = job.get("permissions")
+        if job_name == COMPAT_SIGNER:
+            if perms != COMPAT_SIGN_PERMISSIONS:
+                out.append(f"job {job_name} permissions must be exactly contents: read, id-token: write, "
+                           "attestations: write")
+            cond = str(job.get("if", ""))
+            if "github.ref" not in cond or "default_branch" not in cond:
+                out.append(f"job {job_name} has no default-branch guard")
+        elif perms != {"contents": "read"}:
+            out.append(f"job {job_name} permissions must be exactly contents: read")
+        if "uses" in job or "secrets" in job:
+            out.append(f"job {job_name} calls a workflow or passes secrets")
+    for job_name, uses, with_ in _steps_and_calls(doc):
+        uses = str(uses or "")
+        if uses and not SHA.search(uses):
+            out.append(f"job {job_name}: action {uses} is not pinned by a commit SHA")
+        if "cache" in uses.split("@")[0] or any(key.startswith("cache") for key in with_ or {}):
+            out.append(f"job {job_name}: {uses} uses a cache")
+        if "ref" in (with_ or {}):
+            out.append(f"job {job_name}: checkout with a computed ref")
+    if "secrets." in text:
+        out.append("reads secrets")
+    return out
+
+
 def main(paths: list[str]) -> int:
     bad = 0
     for path in paths:
@@ -230,7 +265,11 @@ def main(paths: list[str]) -> int:
                 print(f"::error file={path}::{why} ({EXCEPTION_NOTE[base]})")
                 bad += 1
         narrow = []
-        if base == DOCS_SITE and "workflow_dispatch" in triggers(doc):
+        if base == COMPAT:
+            with open(path, encoding="utf-8") as f:
+                narrow = compat_problems(f.read(), doc)
+            allowed |= {"schedule", "workflow_dispatch"}
+        elif base == DOCS_SITE and "workflow_dispatch" in triggers(doc):
             narrow = docs_site_problems(doc)
             allowed |= {"workflow_dispatch"}
         elif base == RELEASE and os.path.exists(os.path.join(os.path.dirname(path), "ru-mkdocs-publish.yml")):

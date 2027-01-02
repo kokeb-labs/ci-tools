@@ -854,6 +854,43 @@ class Triggers(unittest.TestCase):
             self.assertEqual(self.check("release.yml", text, here).returncode, 1, label)
 
 
+class CompatTrigger(unittest.TestCase):
+    """daily-driver-compat.yml may run on a schedule only in its narrow shape."""
+
+    WORKFLOW = textwrap.dedent("""\
+        on: {schedule: [{cron: "1 2 * * *"}]}
+        permissions: {}
+        jobs:
+          look:
+            runs-on: ubuntu-24.04
+            permissions: {contents: read}
+            steps: [{run: echo}]
+          sign:
+            if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+            runs-on: ubuntu-24.04
+            permissions: {contents: read, id-token: write, attestations: write}
+            steps: [{run: echo}]
+        """)
+
+    def check(self, text: str, name: str = "daily-driver-compat.yml") -> int:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / name
+            path.write_text(text, encoding="utf-8")
+            return run("check_triggers.py", str(path)).returncode
+
+    def test_narrow_shape_passes(self) -> None:
+        self.assertEqual(self.check(self.WORKFLOW), 0)
+
+    def test_other_name_fails(self) -> None:
+        self.assertNotEqual(self.check(self.WORKFLOW, "daily-other.yml"), 0)
+
+    def test_wider_permission_fails(self) -> None:
+        self.assertNotEqual(self.check(self.WORKFLOW.replace("{contents: read}", "{contents: write}")), 0)
+
+    def test_unguarded_signer_fails(self) -> None:
+        self.assertNotEqual(self.check(self.WORKFLOW.replace("default_branch", "name")), 0)
+
+
 class PublishOrder(unittest.TestCase):
     """ru-mkdocs-publish never replaces a site published from a newer commit with an older one."""
 

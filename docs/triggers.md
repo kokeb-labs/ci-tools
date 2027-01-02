@@ -25,6 +25,15 @@ branch or open a draft pull request.
 The self-CI enforces the rule: `.github/scripts/check_triggers.py` fails on any other trigger in
 `.github/workflows/` or in a template's workflows.
 
+## The driver-compatibility exception
+
+`daily-driver-compat.yml` (kb-core, ADR-0045) may use `schedule` and `workflow_dispatch`: once a day it looks for a
+driver tag without a compatibility record and tests it. It runs driver code on the default branch, so the file must
+keep to this: top-level `permissions: {}`; every job `contents: read`, except `sign`, which may also hold
+`id-token: write` and `attestations: write`, only on the default branch; no secrets, no cache, no called workflow, no
+computed checkout ref, actions pinned by commit SHA. That `sign` runs no driver code is checked in review, not by the
+script.
+
 ## The scheduled workflows
 
 There are two, each a caller with a fixed file name. Apart from them and the

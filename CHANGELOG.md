@@ -15,6 +15,13 @@ that heading.
 
 ## [Unreleased]
 
+## [1.41.0] - 2027-01-02
+
+### Added
+
+- The trigger policy allows `daily-driver-compat.yml` to run on a schedule, in a narrow shape (docs/triggers.md, the
+  driver-compatibility exception).
+
 ## [1.40.0] - 2027-01-01
 
 ### Fixed
